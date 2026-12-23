@@ -1,4 +1,6 @@
 import { z } from 'zod';
+
+z.config({ jitless: true }); // Zod's fast path needs eval, which the content security policy forbids.
 import { db, TABLE_NAMES, uid, type TableName } from './index';
 import type { Workspace } from './types';
 

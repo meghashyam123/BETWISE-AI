@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+z.config({ jitless: true }); // Zod's fast path needs eval, which the content security policy forbids.
+
 /**
  * Prompts live here, not in the browser request: the Worker accepts a task name plus bounded data and builds the
  * prompt itself, so /api/ai can not be used as a general-purpose model proxy. The in-browser model uses the same file.
