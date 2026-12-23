@@ -12,3 +12,8 @@ test('menus work by touch', async ({ page }) => {
   await page.goto('/'); await page.getByRole('button', { name: /menu|navigation/i }).tap();
   await page.getByRole('link', { name: 'Free Tools' }).first().tap(); await page.waitForURL(/tools/);
 });
+test('help text opens by touch', async ({ page }) => {
+  await sample(page); await page.goto('/app/feedback');
+  await page.getByRole('button', { name: 'More information' }).first().tap();
+  await expect(page.getByRole('tooltip')).toBeVisible();
+});

@@ -15,7 +15,7 @@
 
 **Rule checks** run with `npm test` and from the AI Quality page. They all pass. **Model checks** run the same cases through cloud or local AI, from the same page.
 
-> No model has been scored yet. There was no Cloudflare account or graphics device during the build. The AI Quality page stays empty until you run it. Do not publish a quality figure before that.
+> First run, 23 December 2026, live site, `@cf/zai-org/glm-4.7-flash`: **46 of 50 checks pass**. Expected behaviour 10 of 10, no invented numbers 10 of 10, names its limits 10 of 10, uncertainty 9 of 10, citation validity 7 of 10. Three replies cited `E1` when there was no evidence, which the app removes before showing. One reported low uncertainty for contradictory evidence. One run of ten cases is too small to publish as a quality figure.
 
 ## Prompts
 

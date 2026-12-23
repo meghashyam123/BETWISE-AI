@@ -74,19 +74,21 @@ const ORIGIN: Record<Origin, [string, Tone, string]> = {
 };
 export function OriginTag({ kind }: { kind: Origin }) {
   const [label, tone, tip] = ORIGIN[kind];
-  return <Tip text={tip}><Badge tone={tone} tabIndex={0} className="cursor-help">{label}</Badge></Tip>;
+  return <Tip tap text={tip}><Badge tone={tone} tabIndex={0} className="cursor-help">{label}</Badge></Tip>;
 }
 
-export function Tip({ text, children }: { text: ReactNode; children: ReactNode }) {
+/** With `tap`, a press also opens it. Touch screens have no hover, so help that exists only in a tip needs this. */
+export function Tip({ text, children, tap }: { text: ReactNode; children: ReactNode; tap?: boolean }) {
+  const [open, setOpen] = useState(false);
   return (
-    <TT.Root delayDuration={250}>
-      <TT.Trigger asChild>{children}</TT.Trigger>
+    <TT.Root delayDuration={250} open={open} onOpenChange={setOpen}>
+      <TT.Trigger asChild {...(tap && { onPointerDown: (e) => e.preventDefault(), onClick: (e) => { e.preventDefault(); setOpen(true); } })}>{children}</TT.Trigger>
       <TT.Portal><TT.Content sideOffset={6} collisionPadding={8} className="anim-fade z-[90] max-w-[280px] rounded-lg bg-navy px-2.5 py-1.5 text-xs leading-snug text-white shadow-pop dark:border dark:border-line dark:bg-raised">{text}</TT.Content></TT.Portal>
     </TT.Root>
   );
 }
 export const TipProvider = TT.Provider;
-export const Hint = ({ text }: { text: ReactNode }) => <Tip text={text}><button type="button" aria-label="More information" className="inline-grid size-5 place-items-center rounded text-ink-2 hover:text-ink"><Info className="size-3.5" /></button></Tip>;
+export const Hint = ({ text }: { text: ReactNode }) => <Tip tap text={text}><button type="button" aria-label="More information" className="inline-grid size-5 place-items-center rounded text-ink-2 hover:text-ink"><Info className="size-3.5" /></button></Tip>;
 
 const field = 'w-full rounded-lg border border-line-strong/60 bg-surface px-3 text-sm text-ink placeholder:text-ink-2/80 hover:border-line-strong disabled:opacity-60';
 export const Input = ({ className, ...p }: ComponentProps<'input'>) => <input {...p} className={cn(field, 'h-9', className)} />;

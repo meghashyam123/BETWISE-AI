@@ -18,7 +18,7 @@ Last checked 23 December 2026.
 | Check | Result |
 | --- | --- |
 | Unit, evaluation and server tests | 166 pass |
-| Browser tests | 29 pass: 20-step journey, 16 failure and edge cases, 2 phone tests, 10 accessibility runs |
+| Browser tests | 31 pass: 20-step journey, 17 failure and edge cases, 3 phone tests, 10 accessibility runs |
 | WCAG 2.2 A and AA, automated | No violations on 47 pages in light and dark |
 | ESLint, TypeScript strict, production build | Pass |
 | Lighthouse, local, phone settings | Home 92, 100, 100, 100. RICE tool 100, 100, 100, 100. Order: performance, accessibility, best practices, SEO |
@@ -26,7 +26,13 @@ Last checked 23 December 2026.
 ## Live checks
 
 - 18 of 19 browser tests pass on the live address, including the 20-step journey, offline use and phone layouts. The other test expects cloud AI to be off, and it is on there.
-- One real cloud AI report came back in about 5 seconds from `@cf/zai-org/glm-4.7-flash`.
+- The buttons on 42 workspace pages and tabs were pressed, except delete, reset and connection buttons. Repeated buttons were sampled. None crashed.
+- All 20 tools react to changed inputs, download in five formats and save to a workspace.
+- All 42 pages in the sitemap load, and none of their internal links is broken.
+- Feedback imports from Excel, PDF, JSON and text files.
+- Every cloud AI feature answered with `@cf/zai-org/glm-4.7-flash`: decision report, quick and advanced boardroom, follow-up question, Ask Betwise, theme summary, PRD draft and rewrite, business case summary, tool rewrite.
+- Model quality checks: 46 of 50. Three replies cited evidence that does not exist, which the app removes before showing. One reported low uncertainty for contradictory evidence.
+- Two display problems were found and fixed in the repository: number formats on public pages depended on the computer that built them, and help icons did not open by touch. They need a new deploy.
 - Unknown pages return 404. Admin and backup routes refuse visitors. Requests from other sites are refused.
 - The founder dashboard opens with the owner's token and shows real totals, confirmed by the owner's screenshot.
 - Not checked live: AI kill switch, sign-in and share links.
@@ -41,7 +47,7 @@ Last checked 23 December 2026.
 | Backup, restore, delete all | Tested | |
 | Decision Lab | Tested | |
 | AI Boardroom, by rules | Tested | |
-| AI Boardroom, by model | Setup | Tested with a stand-in reply only. Not tried live |
+| AI Boardroom, by model | Setup | Quick and advanced reviews work live with real AI |
 | Strategy Simulator | Tested | |
 | Customer Discovery, CSV | Tested | Excel, JSON and PDF import are built. Their error cases are tested |
 | Opportunity Hub | Tested | |
@@ -62,11 +68,11 @@ Last checked 23 December 2026.
 
 | Area | Status | Notes |
 | --- | --- | --- |
-| Cloud AI | Setup | Limits, errors and streaming tested with a stand-in model. One real request succeeded on the live site. Answer quality has not been measured |
+| Cloud AI | Tested | Limits, errors and streaming tested with a stand-in model. Works on the live site with real AI. 46 of 50 quality checks pass in one run |
 | Quota cap, limits for each person, kill switch | Tested | Includes simultaneous requests |
 | Local AI, WebLLM | Partial | Built, consent and unsupported-device path tested. **No model has been run**, because the build machine had no graphics device and could not reach the model host |
 | Meaning-based search | Partial | As above |
-| AI evaluation set | Partial | 22 rule checks pass. No model has been scored |
+| AI evaluation set | Tested | 22 rule checks pass. The live model scored 46 of 50 in one run of 10 cases |
 | Sign-in: Google, Microsoft, GitHub | Setup | Flow tested with a stand-in provider |
 | Online backups, share links, reviews | Setup | Server tested. Needs sign-in turned on |
 | Founder dashboard, anonymous counts | Setup | Server tested. `ADMIN_TOKEN` is set on the live site |
@@ -82,7 +88,7 @@ Safari, Firefox, real phones, screen readers, heavy traffic on the live service,
 ## Next steps
 
 1. Complete the remaining live checks in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
-2. Run the model checks with real AI.
+2. Repeat the model checks after any prompt or model change.
 3. Watch five people use it. See [docs/CUSTOMER_DISCOVERY.md](docs/CUSTOMER_DISCOVERY.md).
 
 To continue the build: read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), run `npm run check`, then `npm run test:e2e`.

@@ -23,7 +23,8 @@ const STYLES: { id: Style; name: string; icon: typeof Cpu; text: string }[] = [
   { id: 'advanced', name: 'Advanced review', icon: UsersRound, text: 'One independent AI request per viewpoint, then a critique of all of them. Uses more of the daily limit.' },
   { id: 'local', name: 'Local review', icon: Cpu, text: 'Independent viewpoints from a model running in this browser. Nothing is sent anywhere.' },
 ];
-const SUGGEST = ['Why does the CFO disagree with the CPO?', 'What evidence would change the CTO’s recommendation?', 'How can we reduce development costs?', 'What are the biggest risks we are ignoring?', 'What is the strongest argument against this proposal?'];
+/** Only names people who took part in this review. */
+const suggest = (r: RoleId[]) => [...(r.length > 1 ? [`Why might the ${ROLES[r[0]!].name} and the ${ROLES[r[1]!].name} see this differently?`] : []), ...(r.length ? [`What evidence would change the ${ROLES[r.at(-1)!].name}’s recommendation?`] : []), 'How can we reduce development costs?', 'What are the biggest risks we are ignoring?', 'What is the strongest argument against this proposal?'];
 
 export default function Boardroom() {
   const { id } = useParams();
@@ -157,7 +158,7 @@ function Result({ x, d, a, evidence }: { x: Assessment; d: import('@/db/types').
       <Panel title="Follow up" sub="Ask one viewpoint, or play two against each other.">
         <ul className="space-y-4" aria-live="polite">{x.followups.map((f, i) => <li key={i}><p className="text-sm font-semibold">{f.q}</p><p className="mt-1 whitespace-pre-wrap text-sm">{f.a}</p><div className="mt-1"><OriginTag kind={f.mode === 'rules' ? 'rules' : 'ai'} /></div></li>)}</ul>
         <form className="mt-4 flex gap-2" onSubmit={(e) => { e.preventDefault(); void ask(q); }}><Input aria-label="Follow-up question" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Ask the board" /><Button type="submit" variant="primary" loading={ai.busy} disabled={!q.trim()}>Ask</Button></form>
-        <div className="mt-3 flex flex-wrap gap-1.5">{SUGGEST.map((s) => <Button key={s} size="sm" className="h-auto min-h-8 whitespace-normal py-1 text-left" onClick={() => void ask(s)}><MessageCircleQuestion />{s}</Button>)}</div>
+        <div className="mt-3 flex flex-wrap gap-1.5">{suggest(x.panels.map((p) => p.role)).map((s) => <Button key={s} size="sm" className="h-auto min-h-8 whitespace-normal py-1 text-left" onClick={() => void ask(s)}><MessageCircleQuestion />{s}</Button>)}</div>
         <div className="mt-3"><AiFallback error={ai.error} rules="The answer above came from fixed rules instead." /></div>
       </Panel>
       <p className="text-[13px] text-ink-2">Final step: a person decides. <Link className="text-accent-ink underline" to={`/app/lab/${d.id}?tab=decide`}>Record your decision</Link>.</p>

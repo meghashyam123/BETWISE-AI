@@ -154,3 +154,12 @@ test.describe('offline', () => {
     await expect(page.getByRole('tab', { name: 'Compare' })).toBeVisible();
   });
 });
+test.describe('visitor with Indian number formats', () => {
+  test.use({ locale: 'en-IN', timezoneId: 'Asia/Kolkata' });
+  test('public pages show the saved HTML without errors', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(e.message)); page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+    for (const p of ['/', '/tools/ai-business-case-generator', '/tools/saas-unit-economics-calculator', '/tools/build-versus-buy-calculator', '/blog/reading-feedback']) { await page.goto(p); await page.waitForTimeout(400); }
+    expect(errors).toEqual([]);
+  });
+});
