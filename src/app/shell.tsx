@@ -37,7 +37,11 @@ export function Shell() {
     window.addEventListener('keydown', f);
     return () => window.removeEventListener('keydown', f);
   }, [nav, prefs.sidebar]);
-  if (!id || ws === null) return <Navigate to="/app/start" replace />;
+  if (!id || ws === null) {
+    // The founder dashboard shows server totals, so it must open in a browser that has no workspace.
+    if (loc.pathname.replace(/\/$/, '') !== '/app/founder') return <Navigate to="/app/start" replace />;
+    return <main id="main" tabIndex={-1} className="mx-auto w-full max-w-[1240px] px-4 py-6 outline-none sm:px-7 sm:py-8"><Link to="/" aria-label="Betwise AI home" className="mb-8 inline-flex"><Logo /></Link><ErrorBoundary><Suspense fallback={<PageSkeleton />}><Outlet /></Suspense></ErrorBoundary></main>;
+  }
   if (!ws) return <div className="p-8"><PageSkeleton /></div>;
   setLocale(ws.currency, ws.timezone);
   return (

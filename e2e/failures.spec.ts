@@ -119,6 +119,14 @@ test('guards cloud data and expired links', async ({ page, request }) => {
   await page.goto('/shared/not-a-real-key');
   await expect(page.getByText(/expired, was revoked, or never existed/)).toBeVisible();
 });
+test('the founder dashboard asks for its token in a browser without a workspace', async ({ page }) => {
+  await page.goto('/app/founder');
+  await page.getByLabel('Admin token').fill('not-the-real-token-at-all');
+  await page.getByRole('button', { name: 'Open dashboard' }).click();
+  await expect(page.getByText('That is not an administrator token or account.')).toBeVisible();
+  await page.goto('/app/journal');
+  await page.waitForURL(/app\/start/);
+});
 test('unknown pages and records say so', async ({ page }) => {
   expect((await page.goto('/no-such-page'))!.status()).toBe(404);
   await sample(page); await page.goto('/app/lab/missing');
