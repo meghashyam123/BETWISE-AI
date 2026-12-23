@@ -34,8 +34,8 @@ Free cloud AI allows roughly 170 short analyses a day for the whole site, by est
 
 | | |
 | --- | --- |
-| Unit and server tests | UNIT_COUNT pass |
-| Browser tests | E2E_COUNT pass, including the 20-step journey |
+| Unit and server tests | 166 pass |
+| Browser tests | 28 pass, including the 20-step journey |
 | WCAG 2.2 A and AA, automated | No violations on 47 pages, light and dark |
 | Lighthouse, home page, phone | Performance 92, accessibility 100, best practices 100, SEO 100 |
 

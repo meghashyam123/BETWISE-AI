@@ -1,3 +1,4 @@
+import { HAS_BACKEND } from '@/config';
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
 export const cn = (...c: ClassValue[]) => twMerge(clsx(c));
@@ -34,6 +35,9 @@ export function ago(t: number) {
 }
 export const plural = (n: number, w: string, p = `${w}s`) => `${num(n, 0)} ${n === 1 ? w : p}`;
 export function download(name: string, data: BlobPart, type = 'text/plain') {
+  // Hosted previews block normal downloads and offer their own save call instead.
+  const host = (globalThis as { claude?: { use(n: string): Promise<{ save(f: { filename: string; data: Blob }): Promise<unknown> } | null> } }).claude;
+  if (!HAS_BACKEND && host) { void host.use('downloads').then((d) => d?.save({ filename: name, data: data instanceof Blob ? data : new Blob([data], { type }) })).catch(() => {}); return; }
   const url = URL.createObjectURL(data instanceof Blob ? data : new Blob([data], { type }));
   const a = document.createElement('a');
   a.href = url; a.download = name; a.click();

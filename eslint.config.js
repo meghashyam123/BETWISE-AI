@@ -5,7 +5,7 @@ import a11y from 'eslint-plugin-jsx-a11y';
 import globals from 'globals';
 
 export default ts.config(
-  { ignores: ['dist', 'dist-*', 'node_modules', '.wrangler', 'playwright-report', 'test-results'] },
+  { ignores: ['dist', 'preview', 'dist-*', 'node_modules', '.wrangler', 'playwright-report', 'test-results'] },
   js.configs.recommended,
   ...ts.configs.recommended,
   {

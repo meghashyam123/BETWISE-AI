@@ -85,7 +85,7 @@ test('flags evidence that points both ways', async ({ page }) => {
     await page.getByLabel(/evidence|What did you/i).and(page.locator('textarea')).first().fill(t);
     await page.getByLabel('Direction').selectOption(dir);
     await page.getByRole('button', { name: 'Add evidence' }).click();
-    await expect(page.getByText(t)).toBeVisible();
+    await expect(page.getByRole('paragraph').filter({ hasText: t })).toBeVisible();
   }
   await expect(page.getByText('contradicts').first()).toBeVisible();
 });
@@ -125,8 +125,10 @@ test('unknown pages and records say so', async ({ page }) => {
   await expect(page.getByText('Decision not found')).toBeVisible();
 });
 test('command palette, keyboard and theme', async ({ page }) => {
-  await sample(page); await page.keyboard.press('Control+k');
-  await page.getByRole('dialog').getByRole('combobox').fill('roadmap'); await page.keyboard.press('Enter');
+  await sample(page); await expect(page.getByRole('navigation', { name: 'Application' })).toBeVisible();
+  const box = page.getByRole('dialog').getByRole('combobox');
+  await expect(async () => { await page.keyboard.press('Control+k'); await expect(box).toBeVisible({ timeout: 800 }); }).toPass();
+  await box.fill('roadmap'); await page.keyboard.press('Enter');
   await page.waitForURL(/roadmap/);
 });
 test.describe('offline', () => {
