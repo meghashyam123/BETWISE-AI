@@ -1,7 +1,7 @@
 import { rng } from './random';
 
 const STOP = new Set(
-  "a an the and or but if then than so of to in on at for from by with without into onto over under about as is are was were be been being am do does did done have has had having i me my we us our you your he she it its they them their this that these those there here what which who whom when where why how not no nor can could would should will shall may might must just very really quite too also only even still again more most much many some any each every other another such own same few all both between because while during before after above below up down out off once ever never always often sometimes get got getting go going gone make makes made like need needs want wants use used using one two three please thanks thank hi hello app product im ive dont doesnt didnt cant wont isnt arent wasnt youre its thats let lets per via etc us".split('two three four five several times time hour hours minute minutes day days week weeks yesterday today  '),
+  "two three four five several times time hour hours minute minutes day days week weeks yesterday today a an the and or but if then than so of to in on at for from by with without into onto over under about as is are was were be been being am do does did done have has had having i me my we us our you your he she it its they them their this that these those there here what which who whom when where why how not no nor can could would should will shall may might must just very really quite too also only even still again more most much many some any each every other another such own same few all both between because while during before after above below up down out off once ever never always often sometimes get got getting go going gone make makes made like need needs want wants use used using one two three please thanks thank hi hello app product im ive dont doesnt didnt cant wont isnt arent wasnt youre its thats let lets per via etc us".split(' '),
 );
 export const tokenize = (s: string): string[] =>
   (s.toLowerCase().replace(/[’']/g, '').match(/[\p{L}\p{N}]+(?:-[\p{L}\p{N}]+)*/gu) ?? []).filter((t) => t.length > 1);
@@ -210,7 +210,7 @@ export function clusterTexts(docs: string[], kWanted?: number): Cluster[] {
     cents = groups().map((m, j) => (m.length ? centroid(idx.vecs, m) : cents[j]!));
     if (same) break;
   }
-  let g = groups().filter((m) => m.length);
+  const g = groups().filter((m) => m.length);
   for (let merged = true; merged; ) {
     merged = false;
     const cs = g.map((m) => centroid(idx.vecs, m));

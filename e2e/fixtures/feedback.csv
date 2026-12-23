@@ -1,0 +1,13 @@
+date,comment,segment,source
+2026-11-02,"Setup took two hours and I still could not import my data",Startup,Email
+2026-11-03,"The import failed three times with no explanation",Startup,Support
+2026-11-05,"Importing a spreadsheet is really confusing",Small business,Survey
+2026-11-07,"I gave up on the import and went back to email",Startup,Support
+2026-11-09,"Import error 500 when the file is large",Mid-market,Support
+2026-11-10,"Slack messages stopped arriving yesterday",Mid-market,Support
+2026-11-12,"Slack notifications are delayed by hours",Mid-market,Support
+2026-11-14,"Slack integration broke again after the update",Enterprise,Support
+2026-11-15,"Please add a Slack digest for managers",Enterprise,Survey
+2026-11-16,"Love the new editor, so much faster",Startup,Survey
+2026-11-18,"Reports are great for our Monday meeting",Small business,Survey
+2026-11-20,"Setup needs someone to hold your hand",Small business,Email

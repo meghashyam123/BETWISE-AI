@@ -71,3 +71,14 @@ describe('decision parsing', () => {
     expect(weightsFor('retention').retention).toBe(16);
   });
 });
+
+describe('small sets of comments', () => {
+  const l = ['The import failed three times with no explanation', 'Importing a spreadsheet is really confusing', 'Import error 500 when the file is large', 'Slack messages stopped arriving yesterday', 'Slack notifications are delayed by hours', 'Slack integration broke again after the update', 'I love the new editor'];
+  it('groups by topic, keeps strays apart and never names a group after a filler word', () => {
+    const c = clusterTexts(l, 3), of = (w: string) => c.find((x) => x.label.toLowerCase().includes(w))?.members.length;
+    expect(of('slack')).toBe(3);
+    expect(of('import')).toBe(3);
+    expect(c.find((x) => x.label === 'Unsorted')?.members).toEqual([6]);
+    c.forEach((x) => expect(x.label).not.toMatch(/\b(the|and the|are|is|a|with)\b/i));
+  });
+});

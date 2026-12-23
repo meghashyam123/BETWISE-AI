@@ -160,7 +160,7 @@ export function decisionReport(d: Decision, a: DecisionAnalysis, ev: Evidence[],
   h('Assumptions'); ul(d.assumptions.filter((x) => x.status !== 'rejected').map((x) => `${x.text} (${x.status})`));
   h('Missing information'); ul([...n.missing, ...(s?.missing ?? [])]);
   h('Validation and first version'); ul([...n.validation, ...(s?.validation ?? [])]); h('Proposed MVP', 2); ul(s?.mvp.length ? s.mvp : n.mvp);
-  h('Success metrics'); d.expected.length ? ul(d.expected.map((e) => `${e.metric}: ${num(e.baseline, 3)} to ${num(e.target, 3)}`)) : p('No target set yet.');
+  h('Success metrics'); if (d.expected.length) ul(d.expected.map((e) => `${e.metric}: ${num(e.baseline, 3)} to ${num(e.target, 3)}`)); else p('No target set yet.');
   h('30-60-90 day plan'); B.push({ t: 'table', head: ['Period', 'Focus'], rows: n.plan });
   h('What would change this'); ul([...n.changeIf, ...(s?.changeIf ?? [])]);
   if (board) {

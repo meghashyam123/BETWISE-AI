@@ -42,7 +42,7 @@ export default function Start() {
   };
   const demo = async (id: string) => { setBusy(id); try { enter(await loadScenario(id)); } catch { toast.error('The demo could not be created. Your browser may be blocking storage.'); } finally { setBusy(''); } };
   const auto = useRef(false);
-  useEffect(() => { const d = sp.get('demo'); if (d && !auto.current && SCENARIOS.some((s) => s.id === d)) { auto.current = true; void demo(d); } }); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { const d = sp.get('demo'); if (d && !auto.current && SCENARIOS.some((s) => s.id === d)) { auto.current = true; void demo(d); } });  
   const restore = async (f?: File) => { if (!f) return; try { if (f.size > MAX_BACKUP_BYTES) throw new Error('This file is larger than the 60 MB limit.'); enter(await importWorkspace(parseBackup(await f.text()))); toast.success('Workspace restored'); } catch (e) { toast.error(e instanceof Error ? e.message : 'That file could not be read.'); } };
   return (
     <div className="min-h-dvh bg-bg"><header className="mx-auto flex max-w-5xl items-center justify-between px-5 py-5"><Link to="/" aria-label="Betwise AI home"><Logo /></Link>{active && <Button variant="ghost" onClick={() => nav('/app')}>Back to workspace</Button>}</header>

@@ -4,5 +4,5 @@
     "noUnusedLocals": true, "noUnusedParameters": true, "noEmit": true, "composite": true, "isolatedModules": true,
     "types": ["@cloudflare/workers-types"], "paths": { "@shared/*": ["./shared/*"] }, "tsBuildInfoFile": "./node_modules/.cache/worker.tsbuildinfo"
   },
-  "include": ["worker/**/*.ts", "shared/**/*.ts"], "exclude": ["worker/**/*.test.ts"]
+  "include": ["worker/**/*.ts", "shared/**/*.ts"], "exclude": ["worker/**/*.test.ts", "worker/fake-d1.ts"]
 }

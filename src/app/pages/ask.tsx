@@ -60,7 +60,7 @@ export default function Ask() {
     } catch (e) { console.error(e); toast.error('That question could not be answered. Try again.'); setText(q); } finally { setLive(null); abort.current = null; }
   };
   const asked = useRef(false);
-  useEffect(() => { const q = sp.get('q'); if (q && !asked.current && wsId && st.status) { asked.current = true; setSp({}, { replace: true }); void send(q); } }); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { const q = sp.get('q'); if (q && !asked.current && wsId && st.status) { asked.current = true; setSp({}, { replace: true }); void send(q); } });  
   const attach = async (l: FileList | null) => { for (const f of l ?? []) try { const x = await extractFile(f); await attachDoc(wsId, { name: f.name, type: f.type, size: f.size, text: x.text }); setFiles((o) => [...o, f.name]); toast.success(`${f.name} can now be searched`); } catch (e) { toast.error(e instanceof Error ? e.message : 'That file could not be read.'); } };
   return (
     <div className="grid gap-6 lg:grid-cols-[220px_1fr]">
