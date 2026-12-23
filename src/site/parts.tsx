@@ -1,0 +1,7 @@
+import { useMemo, type ReactNode } from 'react';
+import { marked } from 'marked';
+import { Wrap } from './layout';
+export const Faq = ({ items }: { items: [string, ReactNode][] }) => <div className="max-w-3xl divide-y divide-line border-y border-line">{items.map(([q, a]) => <details key={q} className="group py-4"><summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-medium">{q}<span aria-hidden className="text-xl font-light text-ink-2 transition-transform group-open:rotate-45">+</span></summary><div className="mt-2 max-w-[68ch] text-ink-2">{a}</div></details>)}</div>;
+export const Page = ({ title, sub, children, narrow, actions }: { title: string; sub?: ReactNode; children: ReactNode; narrow?: boolean; actions?: ReactNode }) => <Wrap className="pb-20 pt-12 sm:pt-16"><header className={narrow ? 'max-w-3xl' : 'max-w-[62ch]'}><h1 className="text-[34px] font-semibold leading-[1.1] tracking-[-0.02em] sm:text-[44px]">{title}</h1>{sub && <p className="mt-4 text-[17px] text-ink-2">{sub}</p>}{actions && <div className="mt-6 flex flex-wrap gap-3">{actions}</div>}</header><div className={`mt-10 ${narrow ? 'max-w-3xl' : ''}`}>{children}</div></Wrap>;
+/** Only for text that ships with the app. User and AI text goes through the sanitizing Markdown component. */
+export const Prose = ({ md }: { md: string }) => { const html = useMemo(() => marked.parse(md, { async: false }), [md]); return <div className="prose-b text-[16px]" dangerouslySetInnerHTML={{ __html: html }} />; };

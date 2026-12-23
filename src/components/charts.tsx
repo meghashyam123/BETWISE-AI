@@ -1,13 +1,9 @@
-import { useId, useState, type ReactNode } from 'react';
-import { Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, Legend, Line, LineChart, ReferenceLine, ResponsiveContainer, Scatter, ScatterChart, Tooltip, XAxis, YAxis, ZAxis, LabelList } from 'recharts';
-import { cn } from '@/lib/utils';
+import { lazy, Suspense, useId, useState, type ComponentProps, type ReactNode } from 'react';
 
 export const SERIES = ['var(--s1)', 'var(--s2)', 'var(--s3)', 'var(--s4)', 'var(--s5)', 'var(--s6)'];
 export const STATUS = { ok: '#16a34a', warn: '#d97706', bad: '#dc2626', mid: 'var(--line-strong)' };
-const tick = { fill: 'var(--ink-2)', fontSize: 12 };
-type D = Record<string, string | number | null>;
-type F = (n: number) => string;
-const box = { background: 'var(--raised)', border: '1px solid var(--line)', borderRadius: 10, fontSize: 12, color: 'var(--ink)', boxShadow: 'var(--shadow-lg)' };
+export type D = Record<string, string | number | null>;
+export type F = (n: number) => string;
 
 /** Every chart carries a text summary and a table view of the same numbers. */
 export function ChartFrame({ summary, head, rows, children, height = 240 }: { summary: string; head: string[]; rows: (string | number)[][]; children: ReactNode; height?: number }) {
@@ -27,40 +23,7 @@ export function ChartFrame({ summary, head, rows, children, height = 240 }: { su
     </figure>
   );
 }
-const cells = (data: D[], x: string, ys: { key: string }[], f: F) => data.map((d) => [String(d[x]), ...ys.map((y) => (d[y.key] === null || d[y.key] === undefined ? '–' : f(Number(d[y.key]))))]);
 
-export function Lines({ data, x, ys, f = String, height, summary, zero, refY, area }: { data: D[]; x: string; ys: { key: string; label: string; color?: string; dash?: boolean }[]; f?: F; height?: number; summary: string; zero?: boolean; refY?: { v: number; label: string }; area?: boolean }) {
-  const C = area ? AreaChart : LineChart;
-  return (
-    <ChartFrame summary={summary} height={height} head={['', ...ys.map((y) => y.label)]} rows={cells(data, x, ys, f)}>
-      <ResponsiveContainer><C data={data} margin={{ top: 8, right: 12, left: 0, bottom: 0 }}>
-        <CartesianGrid stroke="var(--line)" vertical={false} />
-        <XAxis dataKey={x} tick={tick} tickLine={false} axisLine={{ stroke: 'var(--line)' }} minTickGap={24} />
-        <YAxis tick={tick} tickLine={false} axisLine={false} width={56} tickFormatter={f} domain={zero ? [0, 'auto'] : ['auto', 'auto']} />
-        <Tooltip contentStyle={box} formatter={(v) => f(Number(v))} />
-        {ys.length > 1 && <Legend iconType="plainline" wrapperStyle={{ fontSize: 12 }} formatter={(v) => <span style={{ color: 'var(--ink-2)' }}>{v}</span>} />}
-        {refY && <ReferenceLine y={refY.v} stroke="var(--ink-2)" strokeWidth={1.5} strokeDasharray="6 4" label={{ value: refY.label, fontSize: 11, fill: 'var(--ink-2)', position: 'insideTopLeft' }} />}
-        {ys.map((y, i) => area
-          ? <Area key={y.key} dataKey={y.key} name={y.label} stroke={y.color ?? SERIES[i]} fill={y.color ?? SERIES[i]} fillOpacity={0.1} strokeWidth={2} isAnimationActive={false} />
-          : <Line key={y.key} dataKey={y.key} name={y.label} stroke={y.color ?? SERIES[i]} strokeWidth={2} strokeDasharray={y.dash ? '5 4' : undefined} dot={data.length < 3} activeDot={{ r: 5, stroke: 'var(--surface)', strokeWidth: 2 }} isAnimationActive={false} connectNulls />)}
-      </C></ResponsiveContainer>
-    </ChartFrame>
-  );
-}
-export function Columns({ data, x, ys, f = String, height, summary, stacked, colorBy, onPick }: { data: D[]; x: string; ys: { key: string; label: string; color?: string }[]; f?: F; height?: number; summary: string; stacked?: boolean; colorBy?: (d: D) => string; onPick?: (d: D) => void }) {
-  return (
-    <ChartFrame summary={summary} height={height} head={['', ...ys.map((y) => y.label)]} rows={cells(data, x, ys, f)}>
-      <ResponsiveContainer><BarChart data={data} margin={{ top: 8, right: 8, left: 0, bottom: 0 }} barGap={2}>
-        <CartesianGrid stroke="var(--line)" vertical={false} />
-        <XAxis dataKey={x} tick={tick} tickLine={false} axisLine={{ stroke: 'var(--line)' }} minTickGap={16} />
-        <YAxis tick={tick} tickLine={false} axisLine={false} width={52} tickFormatter={f} />
-        <Tooltip contentStyle={box} cursor={{ fill: 'var(--muted)', opacity: 0.6 }} formatter={(v) => f(Number(v))} />
-        {ys.length > 1 && <Legend iconType="square" iconSize={9} wrapperStyle={{ fontSize: 12 }} formatter={(v) => <span style={{ color: 'var(--ink-2)' }}>{v}</span>} />}
-        {ys.map((y, i) => <Bar key={y.key} dataKey={y.key} name={y.label} fill={y.color ?? SERIES[i]} maxBarSize={24} stackId={stacked ? 'a' : undefined} stroke={stacked ? 'var(--surface)' : undefined} strokeWidth={stacked ? 1 : 0} radius={stacked && i < ys.length - 1 ? 0 : [4, 4, 0, 0]} isAnimationActive={false} onClick={onPick && ((e) => onPick(e.payload as D))} className={onPick && 'cursor-pointer'}>{colorBy && data.map((d, j) => <Cell key={j} fill={colorBy(d)} />)}</Bar>)}
-      </BarChart></ResponsiveContainer>
-    </ChartFrame>
-  );
-}
 /** Ranked magnitudes. Plain HTML so labels never clip and rows stay keyboard reachable. */
 export function RankBars({ data, f = String, summary, onPick, color = 'var(--s1)' }: { data: { id: string; name: string; value: number; note?: ReactNode; color?: string }[]; f?: F; summary: string; onPick?: (id: string) => void; color?: string }) {
   const max = Math.max(...data.map((d) => Math.abs(d.value)), 1e-9);
@@ -100,26 +63,6 @@ export function Tornado({ bars, base, f }: { bars: { key: string; label: string;
     </figure>
   );
 }
-export function Quadrant({ points, x, y, quads, summary, height = 320, fx = String, fy = String, size }: { points: { id: string; name: string; x: number; y: number; z?: number }[]; x: string; y: string; quads?: [string, string, string, string]; summary: string; height?: number; fx?: F; fy?: F; size?: string }) {
-  const mx = Math.max(...points.map((p) => p.x), 1);
-  const my = Math.max(...points.map((p) => p.y), 1);
-  const X = mx * 1.15, Y = my * 1.15;
-  return (
-    <ChartFrame summary={summary} height={height} head={['Item', x, y, ...(size ? [size] : [])]} rows={points.map((p) => [p.name, fx(p.x), fy(p.y), ...(size ? [String(p.z)] : [])])}>
-      <div className="relative h-full">
-        {quads && <div className="pointer-events-none absolute inset-0 bottom-10 left-14 grid grid-cols-2 grid-rows-2 p-2 text-xs text-ink-2">{quads.map((q, i) => <span key={q} className={cn(i % 2 && 'text-right', i > 1 && 'self-end')}>{q}</span>)}</div>}
-        <ResponsiveContainer><ScatterChart margin={{ top: 8, right: 12, bottom: 18, left: 0 }}>
-          <XAxis type="number" dataKey="x" domain={[0, X]} tick={tick} tickLine={false} axisLine={{ stroke: 'var(--line)' }} tickFormatter={fx} label={{ value: x, position: 'insideBottom', offset: -12, fontSize: 12, fill: 'var(--ink-2)' }} />
-          <YAxis type="number" dataKey="y" domain={[0, Y]} tick={tick} tickLine={false} axisLine={{ stroke: 'var(--line)' }} width={56} tickFormatter={fy} label={{ value: y, angle: -90, position: 'insideLeft', offset: 10, fontSize: 12, fill: 'var(--ink-2)' }} />
-          <ZAxis dataKey="z" range={size ? [80, 700] : [110, 110]} />
-          <ReferenceLine x={X / 2} stroke="var(--line)" /><ReferenceLine y={Y / 2} stroke="var(--line)" />
-          <Tooltip cursor={false} content={({ payload }) => { const p = payload?.[0]?.payload as (typeof points)[number] | undefined; return p ? <div style={box} className="px-2.5 py-1.5"><strong>{p.name}</strong><br />{x}: {fx(p.x)}<br />{y}: {fy(p.y)}{size && <><br />{size}: {p.z}</>}</div> : null; }} />
-          <Scatter data={points} fill="var(--s1)" fillOpacity={0.85} stroke="var(--surface)" strokeWidth={2} isAnimationActive={false}>{points.length <= 12 && <LabelList dataKey="name" position="top" style={{ fontSize: 11, fill: 'var(--ink)' }} formatter={(v) => (String(v).length > 24 ? `${String(v).slice(0, 22)}…` : v) as string} />}</Scatter>
-        </ScatterChart></ResponsiveContainer>
-      </div>
-    </ChartFrame>
-  );
-}
 /** Sequential single-hue heatmap. */
 export function Heatmap({ rows, cols, get, summary, onPick }: { rows: string[]; cols: string[]; get: (r: string, c: string) => number; summary: string; onPick?: (r: string, c: string) => void }) {
   const max = Math.max(1, ...rows.flatMap((r) => cols.map((c) => get(r, c))));
@@ -138,3 +81,13 @@ export const Sparkline = ({ values, label }: { values: number[]; label: string }
   const pts = values.map((v, i) => `${(i / (values.length - 1)) * 96 + 2},${22 - ((v - lo) / (hi - lo || 1)) * 18}`);
   return <svg viewBox="0 0 100 26" role="img" aria-label={label} className="h-6 w-24"><polyline points={pts.join(' ')} fill="none" stroke="var(--s1)" strokeWidth="1.8" strokeLinejoin="round" /><circle cx={pts.at(-1)!.split(',')[0]} cy={pts.at(-1)!.split(',')[1]} r="2.6" fill="var(--s1)" /></svg>;
 };
+
+// The plotting library is large, so it loads only when a plotted chart is on the page.
+const xy = () => import('./charts-xy');
+const LazyLines = lazy(() => xy().then((m) => ({ default: m.Lines })));
+const LazyColumns = lazy(() => xy().then((m) => ({ default: m.Columns })));
+const LazyQuadrant = lazy(() => xy().then((m) => ({ default: m.Quadrant })));
+const Hold = ({ height = 240, children }: { height?: number; children: ReactNode }) => <Suspense fallback={<div style={{ height: height + 20 }} className="animate-pulse rounded-lg bg-muted" />}>{children}</Suspense>;
+export const Lines = (p: ComponentProps<typeof LazyLines>) => <Hold height={p.height}><LazyLines {...p} /></Hold>;
+export const Columns = (p: ComponentProps<typeof LazyColumns>) => <Hold height={p.height}><LazyColumns {...p} /></Hold>;
+export const Quadrant = (p: ComponentProps<typeof LazyQuadrant>) => <Hold height={p.height ?? 320}><LazyQuadrant {...p} /></Hold>;

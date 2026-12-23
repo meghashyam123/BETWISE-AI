@@ -1,0 +1,35 @@
+/** Writes one HTML file per public page, plus app-shell.html, sitemap.xml and robots.txt. Runs after both Vite builds. */
+import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { dirname, join } from 'node:path';
+import { pathToFileURL } from 'node:url';
+
+const out = 'dist';
+const site = (process.env.VITE_SITE_URL ?? '').replace(/\/$/, '');
+const tpl = await readFile(join(out, 'index.html'), 'utf8');
+const { render, ROUTES } = await import(pathToFileURL(join(process.cwd(), 'dist-ssr/entry-server.js')).href);
+const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+const head = (m) => {
+  const url = site ? site + m.path : '';
+  const ld = m.path === '/' ? `<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@type': 'SoftwareApplication', name: 'Betwise AI', applicationCategory: 'BusinessApplication', operatingSystem: 'Web', description: m.description, offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' } })}</script>` : '';
+  return [`<title>${esc(m.title)}</title>`, `<meta name="description" content="${esc(m.description)}" />`, m.noindex && '<meta name="robots" content="noindex" />', url && `<link rel="canonical" href="${url}" />`,
+    '<meta property="og:type" content="website" />', '<meta property="og:site_name" content="Betwise AI" />', `<meta property="og:title" content="${esc(m.title)}" />`, `<meta property="og:description" content="${esc(m.description)}" />`, url && `<meta property="og:url" content="${url}" />`, `<meta property="og:image" content="${site}/og.png" />`, '<meta name="twitter:card" content="summary_large_image" />', ld].filter(Boolean).join('\n    ');
+};
+const page = (m, body) => tpl.replace(/<!--head-->[\s\S]*?<!--\/head-->/, () => head(m)).replace('<div id="root"><!--app--></div>', () => `<div id="root" data-path="${m.path}">${body}</div>`);
+if (!tpl.includes('<!--app-->') || !tpl.includes('<!--head-->')) throw new Error('index.html lost its prerender markers');
+
+// The app routes get an empty shell, never a prerendered marketing page.
+await writeFile(join(out, 'app-shell.html'), tpl.replace('<!--app-->', '').replace(/<!--head-->[\s\S]*?<!--\/head-->/, '<title>Betwise AI</title>\n    <meta name="description" content="" />\n    <meta name="robots" content="noindex" />'));
+for (const m of ROUTES) {
+  const f = m.path === '/' ? join(out, 'index.html') : join(out, `${m.path}.html`);
+  await mkdir(dirname(f), { recursive: true });
+  const body = await render(m.path);
+  if (body.length < 2000) throw new Error(`${m.path} rendered almost nothing`);
+  await writeFile(f, page(m, body));
+}
+await writeFile(join(out, '404.html'), page({ path: '/404', title: 'Page not found | Betwise AI', description: '', noindex: true }, await render('/404')));
+const pub = ROUTES.filter((r) => !r.noindex);
+if (site) await writeFile(join(out, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${pub.map((r) => `  <url><loc>${site}${r.path}</loc></url>`).join('\n')}\n</urlset>\n`);
+else console.warn('VITE_SITE_URL is not set: canonical links and sitemap.xml were skipped.');
+await writeFile(join(out, 'robots.txt'), `User-agent: *\nAllow: /\nDisallow: /app\nDisallow: /api\nDisallow: /shared\n${site ? `Sitemap: ${site}/sitemap.xml\n` : ''}`);
+await rm('dist-ssr', { recursive: true, force: true });
+console.log(`Prerendered ${ROUTES.length} pages`);

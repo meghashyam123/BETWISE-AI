@@ -34,16 +34,20 @@ export default defineConfig(({ isSsrBuild }) => ({
         workbox: {
           globPatterns: ['**/*.{js,css,html,svg,woff2,png}'],
           // Optional AI runtimes are several MB. They are fetched only after explicit consent, never precached.
-          globIgnores: ['**/webllm-*', '**/transformers-*', '**/ort-*', '**/exceljs-*'],
+          globIgnores: ['**/web-llm-*', '**/transformers*', '**/ort*', '**/inter-*-ext-*', '**/inter-{cyrillic,greek,vietnamese}*', '**/app/**'],
           maximumFileSizeToCacheInBytes: 3_000_000,
           navigateFallback: '/app-shell.html',
           navigateFallbackDenylist: [/^\/api\//],
         },
       }),
   ],
-  resolve: { alias: { '@': r('./src'), '@shared': r('./shared') } },
+  // The WebGPU build of the ONNX runtime is over Cloudflare's 25 MiB file limit, so embeddings use the CPU build.
+  resolve: { alias: { 'onnxruntime-web/webgpu': 'onnxruntime-web/wasm', '@': r('./src'), '@shared': r('./shared') } },
   worker: { format: 'es' as const },
-  build: { target: 'es2022', sourcemap: false, chunkSizeWarningLimit: 1600 },
+  build: {
+    target: 'es2022', sourcemap: false, chunkSizeWarningLimit: 6500,
+    rolldownOptions: isSsrBuild ? {} : { output: { chunkFileNames: (c) => (c.moduleIds.some((m) => m.includes('@mlc-ai/web-llm')) ? 'assets/web-llm-[hash].js' : 'assets/[name]-[hash].js') } },
+  },
   server: { proxy: { '/api': 'http://127.0.0.1:8787' } },
   preview: { port: 4173 },
   test: {

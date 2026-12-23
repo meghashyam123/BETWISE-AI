@@ -69,8 +69,10 @@ export const EMBED_MODEL = 'Xenova/all-MiniLM-L6-v2';
 export const embeddingsReady = () => !!extractor;
 export async function loadEmbeddings(onProgress?: (pct: number) => void) {
   if (extractor) return;
-  const { pipeline } = await import('@huggingface/transformers');
-  extractor = (await pipeline('feature-extraction', EMBED_MODEL, { dtype: 'q8', progress_callback: (p: { progress?: number }) => p.progress && onProgress?.(p.progress) } as never)) as unknown as Extractor;
+  const [{ pipeline, env }, wasm, mjs] = await Promise.all([import('@huggingface/transformers'), import('onnxruntime-web/ort-wasm-simd-threaded.wasm?url'), import('onnxruntime-web/ort-wasm-simd-threaded.mjs?url')]);
+  // Serve the runtime from this site instead of a public CDN.
+  if (env.backends.onnx.wasm) env.backends.onnx.wasm.wasmPaths = { wasm: wasm.default, mjs: mjs.default };
+  extractor = (await pipeline('feature-extraction', EMBED_MODEL, { device: 'wasm', dtype: 'q8', progress_callback: (p: { progress?: number }) => p.progress && onProgress?.(p.progress) } as never)) as unknown as Extractor;
   emit();
 }
 const memo = new Map<string, number[]>();
