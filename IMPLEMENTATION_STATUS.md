@@ -35,7 +35,7 @@ Last checked 23 December 2026.
 - Two display problems were found, fixed and confirmed on the live site: number formats on public pages depended on the computer that built them, and help icons did not open by touch.
 - Unknown pages return 404. Admin and backup routes refuse visitors. Requests from other sites are refused.
 - The founder dashboard opens with the owner's token and shows real totals, confirmed by the owner's screenshot.
-- Not checked live: AI kill switch, sign-in and share links.
+- Not checked live: AI kill switch, and opening or revoking a share link as a visitor.
 
 ## Features
 
@@ -73,8 +73,8 @@ Last checked 23 December 2026.
 | Local AI, WebLLM | Partial | Built, consent and unsupported-device path tested. **No model has been run**, because the build machine had no graphics device and could not reach the model host |
 | Meaning-based search | Partial | As above |
 | AI evaluation set | Tested | 22 rule checks pass. The live model scored 46 of 50 in one run of 10 cases |
-| Sign-in: Google, Microsoft, GitHub | Setup | Flow tested with a stand-in provider |
-| Online backups, share links, reviews | Setup | Server tested. Needs sign-in turned on |
+| Sign-in: Google, Microsoft, GitHub | Setup | GitHub is on and works live with a real account. Google and Microsoft are tested with a stand-in provider only |
+| Online backups, share links, reviews | Setup | Backup upload, restore and delete work live. A link was created live. Opening it as a visitor, revoking it and reviews are only tested on the local server |
 | Founder dashboard, anonymous counts | Setup | Server tested. `ADMIN_TOKEN` is set on the live site |
 | GitHub and Linear issue creation | Partial | Built. **Not tried against the real services** |
 | Jira, Notion, Slack, Google, Microsoft and other sync | Pending | Shown as "Setup required", with a file route |
