@@ -1,0 +1,3 @@
+/app /app-shell 200
+/app/* /app-shell 200
+/shared/* /app-shell 200

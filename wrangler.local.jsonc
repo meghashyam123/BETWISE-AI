@@ -1,0 +1,10 @@
+{
+  // For local runs and end-to-end tests. It has no AI binding, because that always calls the real Cloudflare service.
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "betwise-ai-local",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./dist", "not_found_handling": "404-page", "run_worker_first": ["/api/*"] },
+  "vars": { "ADMIN_TOKEN": "local-only-token-not-a-secret" },
+  "d1_databases": [{ "binding": "DB", "database_name": "betwise-ai-local", "database_id": "00000000-0000-0000-0000-000000000000", "migrations_dir": "migrations" }]
+}

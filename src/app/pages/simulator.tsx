@@ -1,5 +1,5 @@
 import { Activity, Copy } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
 import { toast } from 'sonner';
 import { Columns, Lines, RankBars, SERIES, Tornado } from '@/components/charts';
@@ -104,7 +104,7 @@ function Detail({ id }: { id: string }) {
     return (
       <div key={k}>
         <div className="grid grid-cols-[1fr_104px] items-center gap-2"><span className="text-[13px] font-medium leading-tight">{f.label}<span className="block text-xs font-normal text-ink-2">{f.help}</span></span><NumberInput label={f.label} value={v} pct={f.unit === 'pct'} min={f.min >= 0 ? 0 : undefined} max={['churn', 'grossMargin'].includes(k) ? 1 : k === 'horizon' ? 60 : undefined} onChange={(n) => set(k, k === 'horizon' ? Math.max(1, Math.round(n)) : n)} /></div>
-        <input type="range" aria-label={`${f.label} slider`} min={f.min} max={Math.max(f.max, v)} step={f.step} value={v} aria-valuetext={fmtField(k, v)} onChange={(e) => set(k, Number(e.target.value))} />
+        <input type="range" style={{ '--fill': `${((v - f.min) / (Math.max(f.max, v) - f.min || 1)) * 100}%` } as CSSProperties} aria-label={`${f.label} slider`} min={f.min} max={Math.max(f.max, v)} step={f.step} value={v} aria-valuetext={fmtField(k, v)} onChange={(e) => set(k, Number(e.target.value))} />
       </div>
     );
   };

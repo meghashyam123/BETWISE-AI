@@ -1,7 +1,7 @@
 import { cva, type VariantProps } from 'class-variance-authority';
 import { AlertDialog as AD, Dialog as DG, DropdownMenu as DM, Popover as PO, Switch as SW, Tabs as TB, Tooltip as TT } from 'radix-ui';
 import { Check, ChevronDown, CircleAlert, Info, LoaderCircle, X, type LucideIcon } from 'lucide-react';
-import { useEffect, useId, useRef, useState, type ComponentProps, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type ComponentProps, type ReactNode, type CSSProperties } from 'react';
 import { Link } from 'react-router';
 import { cn } from '@/lib/utils';
 
@@ -152,7 +152,7 @@ export function Range({ label, value, onChange, min, max, step, format }: { labe
   return (
     <label className="block">
       <span className="flex justify-between gap-3 text-[13px]"><span className="font-medium">{label}</span><span className="tabular-nums text-ink-2">{format(value)}</span></span>
-      <input type="range" min={min} max={max} step={step} value={value} aria-valuetext={format(value)} onChange={(e) => onChange(Number(e.target.value))} />
+      <input type="range" style={{ '--fill': `${((value - min) / (max - min || 1)) * 100}%` } as CSSProperties} min={min} max={max} step={step} value={value} aria-valuetext={format(value)} onChange={(e) => onChange(Number(e.target.value))} />
     </label>
   );
 }

@@ -1,0 +1,25 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "betwise-ai",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-12-01",
+  // Pages, scripts and styles are static files. They are free, unlimited and keep working if the Worker is over its limit.
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "404-page",
+    "run_worker_first": ["/api/*"]
+  },
+  // Public settings only. Secrets go in with "wrangler secret put". See DEPLOYMENT.md.
+  "vars": {
+    "AI_ENABLED": "true",
+    "AI_DAILY_NEURONS": "8000",
+    "AI_PERSON_NEURONS": "1200"
+  },
+  "ai": { "binding": "AI" },
+  // Run "npx wrangler d1 create betwise-ai" and paste the id it prints here. Without a database, remove this block:
+  // the site still works, with cloud AI, sign-in and share links off.
+  "d1_databases": [
+    { "binding": "DB", "database_name": "betwise-ai", "database_id": "00000000-0000-0000-0000-000000000000", "migrations_dir": "migrations" }
+  ],
+  "observability": { "enabled": true }
+}
