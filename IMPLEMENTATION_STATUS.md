@@ -2,7 +2,7 @@
 
 Last checked 23 December 2026.
 
-**The app is built and not deployed.** No live address exists yet, because deploying needs the owner's Cloudflare account. Everything marked tested was run on a production build with the local Cloudflare runtime.
+**The app is live at [betwise-ai.meghlabs.workers.dev](https://betwise-ai.meghlabs.workers.dev).** It was deployed and checked on 23 December 2026. Counts below are from a local production build. The live checks have their own section.
 
 | Mark | Meaning |
 | --- | --- |
@@ -23,6 +23,13 @@ Last checked 23 December 2026.
 | ESLint, TypeScript strict, production build | Pass |
 | Lighthouse, local, phone settings | Home 92, 100, 100, 100. RICE tool 100, 100, 100, 100. Order: performance, accessibility, best practices, SEO |
 
+## Live checks
+
+- 18 of 19 browser tests pass on the live address, including the 20-step journey, offline use and phone layouts. The other test expects cloud AI to be off, and it is on there.
+- One real cloud AI report came back in about 5 seconds from `@cf/zai-org/glm-4.7-flash`.
+- Unknown pages return 404. Admin and backup routes refuse visitors. Requests from other sites are refused.
+- Not checked live: founder dashboard, AI kill switch, sign-in and share links.
+
 ## Features
 
 | Area | Status | Notes |
@@ -33,7 +40,7 @@ Last checked 23 December 2026.
 | Backup, restore, delete all | Tested | |
 | Decision Lab | Tested | |
 | AI Boardroom, by rules | Tested | |
-| AI Boardroom, by model | Setup | Tested with a stand-in reply only |
+| AI Boardroom, by model | Setup | Tested with a stand-in reply only. Not tried live |
 | Strategy Simulator | Tested | |
 | Customer Discovery, CSV | Tested | Excel, JSON and PDF import are built. Their error cases are tested |
 | Opportunity Hub | Tested | |
@@ -54,7 +61,7 @@ Last checked 23 December 2026.
 
 | Area | Status | Notes |
 | --- | --- | --- |
-| Cloud AI | Setup | Limits, errors and streaming tested with a stand-in model. **Never run against real Workers AI** |
+| Cloud AI | Setup | Limits, errors and streaming tested with a stand-in model. One real request succeeded on the live site. Answer quality has not been measured |
 | Quota cap, limits for each person, kill switch | Tested | Includes simultaneous requests |
 | Local AI, WebLLM | Partial | Built, consent and unsupported-device path tested. **No model has been run**, because the build machine had no graphics device and could not reach the model host |
 | Meaning-based search | Partial | As above |
@@ -69,11 +76,11 @@ Last checked 23 December 2026.
 
 ## Not checked
 
-Safari, Firefox, real phones, screen readers, load on the live service, and Lighthouse on a real network.
+Safari, Firefox, real phones, screen readers, heavy traffic on the live service, and Lighthouse on the live address.
 
 ## Next steps
 
-1. Deploy with [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) and complete its live checks.
+1. Set `ADMIN_TOKEN` and complete the remaining live checks in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 2. Run the model checks with real AI.
 3. Watch five people use it. See [docs/CUSTOMER_DISCOVERY.md](docs/CUSTOMER_DISCOVERY.md).
 
