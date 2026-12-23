@@ -32,7 +32,7 @@ Last checked 23 December 2026.
 - Feedback imports from Excel, PDF, JSON and text files.
 - Every cloud AI feature answered with `@cf/zai-org/glm-4.7-flash`: decision report, quick and advanced boardroom, follow-up question, Ask Betwise, theme summary, PRD draft and rewrite, business case summary, tool rewrite.
 - Model quality checks: 46 of 50. Three replies cited evidence that does not exist, which the app removes before showing. One reported low uncertainty for contradictory evidence.
-- Two display problems were found and fixed in the repository: number formats on public pages depended on the computer that built them, and help icons did not open by touch. They need a new deploy.
+- Two display problems were found, fixed and confirmed on the live site: number formats on public pages depended on the computer that built them, and help icons did not open by touch.
 - Unknown pages return 404. Admin and backup routes refuse visitors. Requests from other sites are refused.
 - The founder dashboard opens with the owner's token and shows real totals, confirmed by the owner's screenshot.
 - Not checked live: AI kill switch, sign-in and share links.
