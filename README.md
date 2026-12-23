@@ -10,7 +10,7 @@ Betwise helps a product manager compare alternatives, test the reasoning, plan t
 
 [![A decision report for a fictional sample company](docs/screenshot.jpg)](https://betwise-ai.meghlabs.workers.dev)
 
-The live site runs on Cloudflare's free plan. Cloud AI and optional GitHub sign-in are on. Sign-in adds online backups and share links.
+It is built to stay within Cloudflare's free plan. Cloud AI and optional GitHub sign-in are on. Sign-in adds online backups and share links.
 
 ## What it does
 
