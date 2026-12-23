@@ -40,7 +40,7 @@ export default function Overview() {
   open.slice(0, 2).forEach((d) => { const un = d.options.filter((o) => !o.isBaseline).some((o) => Object.values(o.provenance).some((p) => !p.accepted)); next.push({ t: `${un ? 'Check the scores for' : 'Decide on'} “${d.title}”`, why: un ? 'Some scores are still starting values.' : 'It is ready for a final call.', to: `/app/lab/${d.id}${un ? '?tab=scores' : '?tab=decide'}` }); });
   pendingReview.slice(0, 2).forEach((d) => next.push({ t: `Record what happened with “${d.title}”`, why: 'Approved, with no result yet.', to: `/app/impact?decision=${d.id}` }));
   if (!fb.length) next.push({ t: 'Import customer feedback', why: 'A CSV, spreadsheet or pasted text. It stays in this browser.', to: '/app/feedback?import=1' });
-  const loose = stats.filter((s) => s.items.length >= 5 && !opps.some((o) => o.themeId === s.theme.id))[0];
+  const loose = stats.filter((s) => s.items.length >= 5 && s.negative / s.items.length >= 0.2 && !opps.some((o) => o.themeId === s.theme.id))[0];
   if (loose) next.push({ t: `Turn “${loose.theme.label}” into an opportunity`, why: `${plural(loose.items.length, 'comment')} and not tracked yet.`, to: `/app/feedback?tab=themes&theme=${loose.theme.id}` });
   running.slice(0, 1).forEach((e) => next.push({ t: `Check “${e.title}”`, why: 'The experiment is running.', to: `/app/experiments/${e.id}` }));
   const sent = months.map((m, i) => { const l = items.filter((x) => x.date >= m && x.date < (months[i + 1] ?? Infinity)); return { m: date(m, { month: 'short' }), n: l.length, neg: l.length ? l.filter((x) => x.sentiment === 'negative').length / l.length : null, pos: l.length ? l.filter((x) => x.sentiment === 'positive').length / l.length : null }; });

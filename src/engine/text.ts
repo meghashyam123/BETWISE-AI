@@ -1,7 +1,7 @@
 import { rng } from './random';
 
 const STOP = new Set(
-  "a an the and or but if then than so of to in on at for from by with without into onto over under about as is are was were be been being am do does did done have has had having i me my we us our you your he she it its they them their this that these those there here what which who whom when where why how not no nor can could would should will shall may might must just very really quite too also only even still again more most much many some any each every other another such own same few all both between because while during before after above below up down out off once ever never always often sometimes get got getting go going gone make makes made like need needs want wants use used using one two three please thanks thank hi hello app product im ive dont doesnt didnt cant wont isnt arent wasnt youre its thats let lets per via etc us".split(' '),
+  "a an the and or but if then than so of to in on at for from by with without into onto over under about as is are was were be been being am do does did done have has had having i me my we us our you your he she it its they them their this that these those there here what which who whom when where why how not no nor can could would should will shall may might must just very really quite too also only even still again more most much many some any each every other another such own same few all both between because while during before after above below up down out off once ever never always often sometimes get got getting go going gone make makes made like need needs want wants use used using one two three please thanks thank hi hello app product im ive dont doesnt didnt cant wont isnt arent wasnt youre its thats let lets per via etc us".split('two three four five several times time hour hours minute minutes day days week weeks yesterday today  '),
 );
 export const tokenize = (s: string): string[] =>
   (s.toLowerCase().replace(/[’']/g, '').match(/[\p{L}\p{N}]+(?:-[\p{L}\p{N}]+)*/gu) ?? []).filter((t) => t.length > 1);
@@ -155,6 +155,27 @@ export interface Cluster {
   exemplars: number[];
   cohesion: number;
 }
+const SMALL = 150;
+function centroid(vecs: Vec[], members: number[]): Vec {
+  const c: Vec = new Map();
+  for (const i of members) for (const [t, v] of vecs[i]!) c.set(t, (c.get(t) ?? 0) + v);
+  const top = [...c].sort((a, b) => b[1] - a[1]).slice(0, 80);
+  const n = Math.sqrt(top.reduce((a, [, v]) => a + v * v, 0)) || 1;
+  return new Map(top.map(([t, v]) => [t, v / n]));
+}
+/** Joins the most alike groups first. Steadier than k-means when there are few short comments. A comment like no other stays out. */
+function linkage(vecs: Vec[], ids: number[], k: number): number[][] {
+  const g = ids.map((i) => [i]), sim = ids.map((a) => ids.map((b) => dot(vecs[a]!, vecs[b]!)));
+  while (g.length > 1) {
+    let bi = 0, bj = 1, bs = -1;
+    for (let i = 0; i < g.length; i++) for (let j = i + 1; j < g.length; j++) if (sim[i]![j]! > bs) { bs = sim[i]![j]!; bi = i; bj = j; }
+    if (bs < 0.03 || (bs < 0.12 && g.filter((m) => m.length > 1).length <= k && g.length <= k)) break;
+    const a = g[bi]!.length, b = g[bj]!.length;
+    for (let x = 0; x < g.length; x++) sim[bi]![x] = sim[x]![bi] = (sim[bi]![x]! * a + sim[bj]![x]! * b) / (a + b);
+    g[bi] = g[bi]!.concat(g[bj]!); g.splice(bj, 1); sim.splice(bj, 1); sim.forEach((r) => r.splice(bj, 1));
+  }
+  return g.length > 1 && g.some((m) => m.length > 1) ? g.filter((m) => m.length > 1) : g;
+}
 /** Spherical k-means with deterministic k-means++ seeding, then merging of near-identical clusters. */
 export function clusterTexts(docs: string[], kWanted?: number): Cluster[] {
   if (!docs.length) return [];
@@ -162,6 +183,7 @@ export function clusterTexts(docs: string[], kWanted?: number): Cluster[] {
   const valid = idx.vecs.map((v, i) => (v.size ? i : -1)).filter((i) => i >= 0);
   const k = Math.min(valid.length, kWanted ?? Math.max(2, Math.min(14, Math.round(Math.sqrt(docs.length / 3)))));
   if (!valid.length) return [{ members: docs.map((_, i) => i), keywords: [], label: 'Unsorted', exemplars: [0], cohesion: 0 }];
+  if (docs.length <= SMALL) return describe(docs, idx, linkage(idx.vecs, valid, k), docs.map((_, i) => i));
   const rand = rng(17);
   let cents: Vec[] = [idx.vecs[valid[0]!]!];
   const best = new Map(valid.map((i) => [i, dot(idx.vecs[i]!, cents[0]!)]));
@@ -175,13 +197,6 @@ export function clusterTexts(docs: string[], kWanted?: number): Cluster[] {
     for (const i of valid) best.set(i, Math.max(best.get(i)!, dot(idx.vecs[i]!, c)));
   }
   let assign = new Array<number>(docs.length).fill(-1);
-  const centroid = (members: number[]): Vec => {
-    const c: Vec = new Map();
-    for (const i of members) for (const [t, v] of idx.vecs[i]!) c.set(t, (c.get(t) ?? 0) + v);
-    const top = [...c].sort((a, b) => b[1] - a[1]).slice(0, 80);
-    const n = Math.sqrt(top.reduce((a, [, v]) => a + v * v, 0)) || 1;
-    return new Map(top.map(([t, v]) => [t, v / n]));
-  };
   const groups = () => { const g: number[][] = cents.map(() => []); assign.forEach((c, i) => c >= 0 && g[c]!.push(i)); return g; };
   for (let it = 0; it < 15; it++) {
     const next = assign.slice();
@@ -192,25 +207,31 @@ export function clusterTexts(docs: string[], kWanted?: number): Cluster[] {
     }
     const same = next.every((x, i) => x === assign[i]);
     assign = next;
-    cents = groups().map((m, j) => (m.length ? centroid(m) : cents[j]!));
+    cents = groups().map((m, j) => (m.length ? centroid(idx.vecs, m) : cents[j]!));
     if (same) break;
   }
   let g = groups().filter((m) => m.length);
   for (let merged = true; merged; ) {
     merged = false;
-    const cs = g.map(centroid);
+    const cs = g.map((m) => centroid(idx.vecs, m));
     outer: for (let a = 0; a < g.length; a++)
       for (let b = a + 1; b < g.length; b++)
         if (dot(cs[a]!, cs[b]!) > 0.55) { g[a] = g[a]!.concat(g[b]!); g.splice(b, 1); merged = true; break outer; }
   }
-  g = g.sort((a, b) => b.length - a.length);
+  return describe(docs, idx, g, docs.map((_, i) => i));
+}
+/** Names each group from its own words. Comments in no group end up under "Unsorted". */
+function describe(docs: string[], idx: ReturnType<typeof buildTfidf>, groups: number[][], all: number[]): Cluster[] {
+  const g = groups.sort((a, b) => b.length - a.length), grouped = new Set(g.flat());
   // Surface form for each stem so labels read naturally.
   const surface = new Map<string, Map<string, number>>();
   docs.forEach((d) => tokenize(d).forEach((w) => { const s = stem(w); const m = surface.get(s) ?? new Map(); m.set(w, (m.get(w) ?? 0) + 1); surface.set(s, m); }));
   const pretty = (t: string) => t.split(' ').map((p) => [...(surface.get(p) ?? new Map([[p, 1]]))].sort((a, b) => b[1] - a[1])[0]![0]).join(' ');
   const out = g.map((members) => {
-    const c = centroid(members);
-    const scored = [...c].sort((a, b) => b[1] - a[1]).map(([t]) => idx.names[t]!);
+    const c = centroid(idx.vecs, members);
+    // A word most of the group uses is a better name than a rare word one comment uses.
+    const spread = new Map([...c].map(([t]) => [t, members.filter((i) => idx.vecs[i]!.has(t)).length / members.length]));
+    const scored = [...c].sort((a, b) => b[1] * spread.get(b[0])! - a[1] * spread.get(a[0])!).map(([t]) => idx.names[t]!);
     const keep: string[] = [];
     for (const t of scored) {
       if (keep.length >= 5) break;
@@ -221,7 +242,7 @@ export function clusterTexts(docs: string[], kWanted?: number): Cluster[] {
     const label = words.slice(0, 2).join(' and ');
     return { members, keywords: words, label: label.charAt(0).toUpperCase() + label.slice(1), exemplars: sims.slice(0, 5).map((s) => s[0]), cohesion: sims.reduce((a, s) => a + s[1], 0) / sims.length };
   });
-  const orphans = docs.map((_, i) => i).filter((i) => assign[i] === -1);
+  const orphans = all.filter((i) => !grouped.has(i));
   if (orphans.length) out.push({ members: orphans, keywords: [], label: 'Unsorted', exemplars: orphans.slice(0, 5), cohesion: 0 });
   return out;
 }

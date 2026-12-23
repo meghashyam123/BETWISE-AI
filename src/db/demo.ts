@@ -238,7 +238,7 @@ async function seedScenario(s: Scenario): Promise<string> {
   const past = [
     { title: 'Rebuild search or add saved views?', opts: ['Rebuild search', 'Add saved views'], ago: 190, m: { metric: 'Weekly search users', baseline: 9000, target: 12500, actual: 10100 }, est: [16, 23, 48000, 71000, 9000, 4200], lesson: 'Adoption was lower than forecast. The estimate came from requests, not from usage data.' },
     { title: 'Which integration should ship first?', opts: ['Slack integration', 'Calendar sync'], ago: 130, m: { metric: 'Accounts with an integration', baseline: 610, target: 900, actual: 940 }, est: [12, 15, 36000, 45000, 6000, 6600], lesson: 'Demand was real. The vendor API added three unplanned weeks.' },
-    { title: 'Automate trial emails or call new signups?', opts: ['Automated trial emails', 'Personal calls'], ago: 80, m: { metric: 'Trial to paid conversion', baseline: 0.11, target: 0.14, actual: 0.118 }, est: [6, 7, 18000, 21000, 5000, 1300], lesson: 'Emails were opened but did not fix the setup problem people had.' },
+    { title: 'Automate trial emails or call new signups?', opts: ['Automated trial emails', 'Personal calls'], ago: 80, m: { metric: 'Trial to paid conversion (%)', baseline: 11, target: 14, actual: 11.8 }, est: [6, 7, 18000, 21000, 5000, 1300], lesson: 'Emails were opened but did not fix the setup problem people had.' },
   ];
   for (const p of past) {
     const o = p.opts.map((name, i) => ({ id: uid(), name, description: '', scores: { ...starterProfile(name).scores, customerValue: 8 - i * 2 }, provenance: prov(true), financials: { engineerWeeks: p.est[0]! - i * 4, upfrontCost: 0, monthlyOpex: 200, monthlyValue: p.est[4]!, rampMonths: 2 } }));

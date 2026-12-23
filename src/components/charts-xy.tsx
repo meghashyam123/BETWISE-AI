@@ -38,10 +38,30 @@ export function Columns({ data, x, ys, f = String, height, summary, stacked, col
     </ChartFrame>
   );
 }
+/** Puts each label above its point, or below when that would cover a neighbour. A label with no room is left to the tooltip and table. */
+function labelPlaces(points: { name: string; x: number; y: number }[], X: number, Y: number) {
+  // Sized for a typical plot. Close enough to avoid overlaps without measuring text.
+  const W = 420, H = 250, taken: [number, number, number, number][] = points.map((p) => { const x = (p.x / X) * W, y = H - (p.y / Y) * H; return [x - 5, y - 5, x + 5, y + 5]; });
+  return points.map((p, i) => {
+    const x = (p.x / X) * W, y = H - (p.y / Y) * H, w = Math.min(p.name.length, 27) * 6, end = p.x / X > 0.8, l = end ? x - w : x - w / 2;
+    for (const v of ['top', 'bottom'] as const) {
+      const t = v === 'top' ? y - 20 : y + 7, box: [number, number, number, number] = [l, t, l + w, t + 13];
+      if (!taken.some((q, j) => j !== i && q[0] < box[2] && q[2] > box[0] && q[1] < box[3] && q[3] > box[1])) { taken.push(box); return { v, end }; }
+    }
+    return { v: null, end };
+  });
+}
+function PointLabel({ x, y, width, height, value, n, at }: { x?: number | string; y?: number | string; width?: number | string; height?: number | string; value?: unknown; n: number; at: ReturnType<typeof labelPlaces> }) {
+  const a = at[n];
+  if (!a?.v) return null;
+  const t = String(value), w = Number(width) || 0, h = Number(height) || 0;
+  return <text x={Number(x) + (a.end ? w : w / 2)} y={a.v === 'top' ? Number(y) - 5 : Number(y) + h + 12} textAnchor={a.end ? 'end' : 'middle'} fontSize={11} fill="var(--ink)">{t.length > 28 ? `${t.slice(0, 26)}…` : t}</text>;
+}
 export function Quadrant({ points, x, y, quads, summary, height = 320, fx = String, fy = String, size }: { points: { id: string; name: string; x: number; y: number; z?: number }[]; x: string; y: string; quads?: [string, string, string, string]; summary: string; height?: number; fx?: F; fy?: F; size?: string }) {
   const mx = Math.max(...points.map((p) => p.x), 1);
   const my = Math.max(...points.map((p) => p.y), 1);
-  const X = mx * 1.15, Y = my * 1.15;
+  const X = mx * 1.15, Y = my * 1.2;
+  const places = labelPlaces(points, X, Y);
   return (
     <ChartFrame summary={summary} height={height} head={['Item', x, y, ...(size ? [size] : [])]} rows={points.map((p) => [p.name, fx(p.x), fy(p.y), ...(size ? [String(p.z)] : [])])}>
       <div className="relative h-full">
@@ -52,7 +72,7 @@ export function Quadrant({ points, x, y, quads, summary, height = 320, fx = Stri
           <ZAxis dataKey="z" range={size ? [80, 700] : [110, 110]} />
           <ReferenceLine x={X / 2} stroke="var(--line)" /><ReferenceLine y={Y / 2} stroke="var(--line)" />
           <Tooltip cursor={false} content={({ payload }) => { const p = payload?.[0]?.payload as (typeof points)[number] | undefined; return p ? <div style={box} className="px-2.5 py-1.5"><strong>{p.name}</strong><br />{x}: {fx(p.x)}<br />{y}: {fy(p.y)}{size && <><br />{size}: {p.z}</>}</div> : null; }} />
-          <Scatter data={points} fill="var(--s1)" fillOpacity={0.85} stroke="var(--surface)" strokeWidth={2} isAnimationActive={false}>{points.length <= 12 && <LabelList dataKey="name" position="top" style={{ fontSize: 11, fill: 'var(--ink)' }} formatter={(v) => (String(v).length > 24 ? `${String(v).slice(0, 22)}…` : v) as string} />}</Scatter>
+          <Scatter data={points} fill="var(--s1)" fillOpacity={0.85} stroke="var(--surface)" strokeWidth={2} isAnimationActive={false}>{points.length <= 14 && <LabelList dataKey="name" content={(q) => <PointLabel {...q} n={Number(q.index)} at={places} />} />}</Scatter>
         </ScatterChart></ResponsiveContainer>
       </div>
     </ChartFrame>

@@ -92,6 +92,8 @@
 }
 
 @layer base {
+  /* Grid children may shrink, so a wide table or chart scrolls inside its card instead of widening the page. */
+  .grid > * { min-width: 0; }
   * { border-color: var(--line); }
   html { scroll-behavior: smooth; }
   body { background: var(--bg); color: var(--ink); font-family: var(--font-sans); font-size: 14px; line-height: 1.55; font-feature-settings: 'cv11', 'ss03'; -webkit-font-smoothing: antialiased; }

@@ -17,6 +17,8 @@ export function num(n: number | null | undefined, d = 1) {
   if (n === null || n === undefined || !Number.isFinite(n)) return '–';
   return fmt(`n${d}`, { maximumFractionDigits: d }).format(n);
 }
+/** A measured value: small numbers keep the digits that distinguish them. */
+export const showVal = (n: number | null | undefined) => num(n, n && Math.abs(n) < 1 ? 3 : 1);
 export const pct = (n: number | null | undefined, d = 1) => (n === null || n === undefined || !Number.isFinite(n) ? '–' : fmt(`p${d}`, { style: 'percent', maximumFractionDigits: d }).format(n));
 export const date = (t: number, o: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short', year: 'numeric' }) => new Intl.DateTimeFormat(undefined, { ...o, timeZone: timezone }).format(t);
 export const isoDay = (t: number) => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };

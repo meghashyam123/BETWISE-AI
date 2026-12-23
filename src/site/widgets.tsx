@@ -110,3 +110,22 @@ export function SimTry() {
       <div className="min-w-0"><div className="mb-3 grid grid-cols-3 gap-3">{([['Net present value', money(r.npv), 'All future cash at today’s value, using a 10% yearly rate.'], ['Payback', r.payback === null ? 'Not reached' : `${num(r.payback)} months`, 'When the extra profit has covered the cost.'], ['Revenue at the end', `${r.mrrDelta >= 0 ? '+' : ''}${money(r.mrrDelta)}`, 'Extra monthly revenue in the last month.']] as const).map(([l, v, h]) => <div key={l}><p className="flex items-center text-[13px] text-ink-2">{l}<Hint text={h} /></p><p className={cn('text-lg font-semibold tabular-nums sm:text-xl', l === 'Net present value' && r.npv < 0 && 'text-bad')}>{v}</p></div>)}</div><Lines data={chart} x="m" ys={[{ key: 'without', label: 'Without', color: 'var(--line-strong)' }, { key: 'with', label: 'With the change' }]} f={(n) => money(Number(n))} height={230} summary="Monthly revenue with and without the change" /></div></div>
   );
 }
+
+const KNOBS: [string, string][] = [['customerValue', 'Customer value'], ['revenue', 'Revenue potential'], ['acquisition', 'Bringing in new customers'], ['effort', 'Low effort'], ['deliveryRisk', 'Low delivery risk']];
+/** Changes the weights of the current example and shows where the leader's points come from. */
+export function WeightsTry({ draft }: { draft: DecisionDraft }) {
+  const [w, setW] = useState<Record<string, number>>({});
+  const d = useMemo(() => ({ ...draft, weights: { ...draft.weights, ...w } }), [draft, w]);
+  const a = useMemo(() => analyze(d, []), [d]), was = useMemo(() => analyze(draft, []), [draft]);
+  const lead = a.ranked[0];
+  if (!lead) return null;
+  const parts = [...lead.contributions].sort((x, y) => y.points - x.points).slice(0, 4);
+  return (
+    <div className="rounded-2xl border border-line bg-surface p-6 shadow-card">
+      <p className="mb-4 text-sm font-semibold">How much does each of these matter?</p>
+      <div className="grid gap-x-8 gap-y-4 sm:grid-cols-2">{KNOBS.map(([k, l]) => <Range key={k} label={l} value={d.weights[k] ?? 0} min={0} max={20} step={1} format={(n) => (n === 0 ? 'ignored' : String(n))} onChange={(n) => setW((x) => ({ ...x, [k]: n }))} />)}{Object.keys(w).length > 0 && <Button size="sm" variant="ghost" className="self-end justify-self-start" onClick={() => setW({})}><RotateCcw />Reset weights</Button>}</div>
+      <ol aria-live="polite" className="mt-6 space-y-2 border-t border-line pt-5">{a.ranked.map((r, i) => { const from = was.ranked.findIndex((x) => x.id === r.id); return <li key={r.id} className="flex items-baseline gap-3 text-sm"><span className="w-4 tabular-nums text-ink-2">{i + 1}</span><span className={cn('flex-1', i === 0 && 'font-semibold')}>{r.name}{!r.feasible && <span className="ml-2 text-[13px] text-bad">does not fit</span>}</span>{from !== i && <span className="text-[13px] text-ink-2">was {from + 1}</span>}<span className="tabular-nums">{num(r.total)}</span></li>; })}</ol>
+      <p className="mt-5 text-[13px] text-ink-2">“{lead.name}” earns most of its points from {parts.map((p) => `${p.label.toLowerCase()} (${num(p.points)})`).join(', ')}.</p>
+    </div>
+  );
+}
