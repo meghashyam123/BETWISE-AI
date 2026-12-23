@@ -54,7 +54,7 @@ test('from a question on the home page to a measured outcome', async ({ page }) 
   });
   await test.step('10: hold a Boardroom review', async () => {
     await page.goto(decision.replace('/lab/', '/boardroom/'));
-    await page.getByRole('button', { name: 'Start review' }).click();
+    await page.getByRole('button', { name: 'Start review' }).first().click();
     await expect(page.getByText('Where they stand')).toBeVisible({ timeout: 20_000 });
   });
   await test.step('11: change a simulation', async () => {
@@ -69,12 +69,14 @@ test('from a question on the home page to a measured outcome', async ({ page }) 
   });
   await test.step('12: approve', async () => {
     await page.goto(`${decision}?tab=decide`);
+    await page.getByRole('button', { name: /^Add metric/ }).click();
     await page.getByLabel('Metric').first().fill('Activation rate');
     await page.getByLabel('Baseline').first().fill('40');
     await page.getByLabel('Target').first().fill('50');
     await page.getByLabel('Reason').fill('Setup problems come up most often in feedback.');
+    await page.getByLabel('Chosen alternative').selectOption({ index: 1 });
     await page.getByRole('button', { name: 'Approve decision' }).click();
-    await expect(page.getByText(/approved/i).first()).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Carry it out' })).toBeVisible();
   });
   await test.step('13: generate a PRD', async () => {
     await page.getByRole('button', { name: 'Generate PRD' }).click();
@@ -83,7 +85,7 @@ test('from a question on the home page to a measured outcome', async ({ page }) 
   });
   await test.step('14 and 15: add a roadmap item and an experiment', async () => {
     await page.goto(`${decision}?tab=decide`);
-    await page.getByRole('button', { name: 'Create roadmap initiative' }).click();
+    await page.getByRole('button', { name: 'Create initiative' }).click();
     await page.waitForURL(/roadmap/);
     await expect(page.getByText('Improve onboarding').first()).toBeVisible();
     await page.goto(`${decision}?tab=decide`);
@@ -94,7 +96,7 @@ test('from a question on the home page to a measured outcome', async ({ page }) 
     await page.goto(`${decision}?tab=report`);
     for (const [name, magic] of [['PDF', '%PDF'], ['Word (DOCX)', 'PK'], ['PowerPoint', 'PK'], ['Markdown', '# ']] as const) {
       await page.getByRole('button', { name: /^(Download|Export)/ }).first().click();
-      const [f] = await Promise.all([page.waitForEvent('download'), page.getByRole('menuitem', { name }).click()]);
+      const [f] = await Promise.all([page.waitForEvent('download'), page.getByRole('menuitem', { name, exact: true }).click()]);
       expect((await readFile(await f.path())).subarray(0, magic.length).toString()).toBe(magic);
     }
   });

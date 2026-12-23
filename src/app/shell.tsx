@@ -51,7 +51,7 @@ export function Shell() {
           <IconButton label="Collapse sidebar ([)" className="hidden lg:inline-flex" onClick={() => setPrefs({ sidebar: !prefs.sidebar })}><PanelLeft /></IconButton>
           <Crumbs />
           <div className="ml-auto flex items-center gap-1.5">
-            <Button size="sm" onClick={() => setCmd(true)} aria-label="Search and commands" className="text-ink-2 md:w-52 md:justify-start"><Search /><span className="hidden flex-1 text-left md:inline">Search</span><kbd className="hidden rounded border border-line px-1 text-[11px] md:inline">Ctrl K</kbd></Button>
+            <Button size="sm" onClick={() => setCmd(true)} className="text-ink-2 md:w-52 md:justify-start"><Search /><span className="flex-1 text-left max-md:sr-only">Search</span><kbd className="hidden rounded border border-line px-1 text-[11px] md:inline">Ctrl K</kbd></Button>
             <AiModeButton />
             <Bells />
             <Menu trigger={<Button size="icon-sm" variant="ghost" aria-label="Profile and preferences"><UserRound /></Button>} items={[
@@ -87,8 +87,8 @@ function Sidebar({ mini }: { mini?: boolean }) {
   const loc = useLocation();
   return (
     <div className="flex h-full flex-col">
-      <div className="flex h-14 items-center px-4"><Link to="/app" aria-label="Betwise overview">{mini ? <Mark /> : <Logo />}</Link></div>
-      <div className="space-y-2 px-3 pb-2">{!mini && <WorkspacePicker />}<Button variant="primary" className="w-full" size={mini ? 'icon' : 'md'} aria-label="New decision" onClick={() => nav('/app/lab/new')}><Plus />{!mini && 'New Decision'}</Button></div>
+      <div className="flex h-14 items-center px-4"><Link to="/app" aria-label="Betwise AI overview">{mini ? <Mark /> : <Logo />}</Link></div>
+      <div className="space-y-2 px-3 pb-2">{!mini && <WorkspacePicker />}<Button variant="primary" className="w-full" size={mini ? 'icon' : 'md'} aria-label={mini ? 'New decision' : undefined} onClick={() => nav('/app/lab/new')}><Plus />{!mini && 'New Decision'}</Button></div>
       <nav aria-label="Application" className="flex-1 overflow-y-auto px-3 pb-4">
         {NAV.map((g) => {
           const here = g.items.some((i) => (i.to === '/app' ? loc.pathname === '/app' : loc.pathname.startsWith(i.to)));

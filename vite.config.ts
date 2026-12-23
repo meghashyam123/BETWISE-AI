@@ -31,14 +31,8 @@ export default defineConfig(({ isSsrBuild }) => ({
             { src: '/favicon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' },
           ],
         },
-        workbox: {
-          globPatterns: ['**/*.{js,css,html,svg,woff2,png}'],
-          // Optional AI runtimes are several MB. They are fetched only after explicit consent, never precached.
-          globIgnores: ['**/web-llm-*', '**/transformers*', '**/ort*', '**/inter-*-ext-*', '**/inter-{cyrillic,greek,vietnamese}*', '**/app/**'],
-          maximumFileSizeToCacheInBytes: 3_000_000,
-          navigateFallback: '/app-shell.html',
-          navigateFallbackDenylist: [/^\/api\//],
-        },
+        // Only a placeholder here. scripts/prerender.mjs writes the real service worker once every page exists.
+        workbox: { globPatterns: ['manifest.webmanifest'] },
       }),
   ],
   // The WebGPU build of the ONNX runtime is over Cloudflare's 25 MiB file limit, so embeddings use the CPU build.

@@ -10,7 +10,7 @@ export function Lines({ data, x, ys, f = String, height, summary, zero, refY, ar
   const C = area ? AreaChart : LineChart;
   return (
     <ChartFrame summary={summary} height={height} head={['', ...ys.map((y) => y.label)]} rows={cells(data, x, ys, f)}>
-      <ResponsiveContainer><C data={data} margin={{ top: 8, right: 12, left: 0, bottom: 0 }}>
+      <ResponsiveContainer><C accessibilityLayer={false} data={data} margin={{ top: 8, right: 12, left: 0, bottom: 0 }}>
         <CartesianGrid stroke="var(--line)" vertical={false} />
         <XAxis dataKey={x} tick={tick} tickLine={false} axisLine={{ stroke: 'var(--line)' }} minTickGap={24} />
         <YAxis tick={tick} tickLine={false} axisLine={false} width={56} tickFormatter={f} domain={zero ? [0, 'auto'] : ['auto', 'auto']} />
@@ -27,7 +27,7 @@ export function Lines({ data, x, ys, f = String, height, summary, zero, refY, ar
 export function Columns({ data, x, ys, f = String, height, summary, stacked, colorBy, onPick }: { data: D[]; x: string; ys: { key: string; label: string; color?: string }[]; f?: F; height?: number; summary: string; stacked?: boolean; colorBy?: (d: D) => string; onPick?: (d: D) => void }) {
   return (
     <ChartFrame summary={summary} height={height} head={['', ...ys.map((y) => y.label)]} rows={cells(data, x, ys, f)}>
-      <ResponsiveContainer><BarChart data={data} margin={{ top: 8, right: 8, left: 0, bottom: 0 }} barGap={2}>
+      <ResponsiveContainer><BarChart accessibilityLayer={false} data={data} margin={{ top: 8, right: 8, left: 0, bottom: 0 }} barGap={2}>
         <CartesianGrid stroke="var(--line)" vertical={false} />
         <XAxis dataKey={x} tick={tick} tickLine={false} axisLine={{ stroke: 'var(--line)' }} minTickGap={16} />
         <YAxis tick={tick} tickLine={false} axisLine={false} width={52} tickFormatter={f} />
@@ -66,7 +66,7 @@ export function Quadrant({ points, x, y, quads, summary, height = 320, fx = Stri
     <ChartFrame summary={summary} height={height} head={['Item', x, y, ...(size ? [size] : [])]} rows={points.map((p) => [p.name, fx(p.x), fy(p.y), ...(size ? [String(p.z)] : [])])}>
       <div className="relative h-full">
         {quads && <div className="pointer-events-none absolute inset-0 bottom-10 left-14 grid grid-cols-2 grid-rows-2 p-2 text-xs text-ink-2">{quads.map((q, i) => <span key={q} className={cn(i % 2 && 'text-right', i > 1 && 'self-end')}>{q}</span>)}</div>}
-        <ResponsiveContainer><ScatterChart margin={{ top: 8, right: 12, bottom: 18, left: 0 }}>
+        <ResponsiveContainer><ScatterChart accessibilityLayer={false} margin={{ top: 8, right: 12, bottom: 18, left: 0 }}>
           <XAxis type="number" dataKey="x" domain={[0, X]} tick={tick} tickLine={false} axisLine={{ stroke: 'var(--line)' }} tickFormatter={fx} label={{ value: x, position: 'insideBottom', offset: -12, fontSize: 12, fill: 'var(--ink-2)' }} />
           <YAxis type="number" dataKey="y" domain={[0, Y]} tick={tick} tickLine={false} axisLine={{ stroke: 'var(--line)' }} width={56} tickFormatter={fy} label={{ value: y, angle: -90, position: 'insideLeft', offset: 10, fontSize: 12, fill: 'var(--ink-2)' }} />
           <ZAxis dataKey="z" range={size ? [80, 700] : [110, 110]} />

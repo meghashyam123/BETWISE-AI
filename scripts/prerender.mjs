@@ -1,7 +1,9 @@
+/* global self */
 /** Writes one HTML file per public page, plus app-shell.html, sitemap.xml and robots.txt. Runs after both Vite builds. */
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { generateSW } from 'workbox-build';
 
 const out = 'dist';
 const site = (process.env.VITE_SITE_URL ?? '').replace(/\/$/, '');
@@ -32,4 +34,17 @@ if (site) await writeFile(join(out, 'sitemap.xml'), `<?xml version="1.0" encodin
 else console.warn('VITE_SITE_URL is not set: canonical links and sitemap.xml were skipped.');
 await writeFile(join(out, 'robots.txt'), `User-agent: *\nAllow: /\nDisallow: /app\nDisallow: /api\nDisallow: /shared\n${site ? `Sitemap: ${site}/sitemap.xml\n` : ''}`);
 await rm('dist-ssr', { recursive: true, force: true });
+if (!process.env.VITE_NO_PWA) {
+  const sw = await generateSW({
+    globDirectory: out, swDest: join(out, 'sw.js'), cleanupOutdatedCaches: true, sourcemap: false, inlineWorkboxRuntime: true,
+    // The app and its styles work offline. Public pages are saved as they are visited.
+    globPatterns: ['app-shell.html', 'theme.js', 'favicon.svg', 'icon-192.png', 'manifest.webmanifest', 'assets/**/*.{js,css,mjs,woff2}'],
+    // AI runtimes load only after the person agrees. File readers and exporters are saved the first time they are used.
+    globIgnores: ['**/exceljs*', '**/pptxgen*', '**/jspdf*', '**/html2canvas*', '**/pdf*', '**/dist-*', '**/web-llm-*', '**/transformers*', '**/ort*', '**/inter-*-ext-*', '**/inter-{cyrillic,greek,vietnamese}*'],
+    maximumFileSizeToCacheInBytes: 3_000_000,
+    navigateFallback: '/app-shell.html', navigateFallbackAllowlist: [/^\/app(\/|$)/],
+    runtimeCaching: [{ urlPattern: ({ url }) => url.origin === self.location.origin && url.pathname.startsWith('/assets/') && !/web-llm|ort-|transformers/.test(url.pathname), handler: 'CacheFirst', options: { cacheName: 'assets', expiration: { maxEntries: 120 } } }, { urlPattern: ({ request, url }) => request.mode === 'navigate' && url.origin === self.location.origin && !url.pathname.startsWith('/api/') && !url.pathname.startsWith('/shared/'), handler: 'NetworkFirst', options: { cacheName: 'pages', networkTimeoutSeconds: 4, expiration: { maxEntries: 60 } } }],
+  });
+  console.log(`Offline copy: ${sw.count} files, ${(sw.size / 1e6).toFixed(1)} MB`);
+}
 console.log(`Prerendered ${ROUTES.length} pages`);

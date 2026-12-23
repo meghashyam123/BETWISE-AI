@@ -14,4 +14,5 @@ const el = document.getElementById('root')!;
 const app = <StrictMode><RouterProvider router={router} /></StrictMode>;
 // Prerendered pages carry their path, so a cached page for another address is never hydrated by mistake.
 if (el.firstElementChild && el.dataset.path === location.pathname.replace(/(.)\/$/, '$1')) hydrateRoot(el, app); else { el.textContent = ''; createRoot(el).render(app); }
-if ('serviceWorker' in navigator && import.meta.env.PROD && !import.meta.env.VITE_NO_PWA) void import('@/pwa').then((m) => m.start());
+// The offline copy is for people who use the app, not for someone reading one public page.
+if ('serviceWorker' in navigator && location.pathname.startsWith('/app') && import.meta.env.PROD && !import.meta.env.VITE_NO_PWA) void import('@/pwa').then((m) => m.start());
