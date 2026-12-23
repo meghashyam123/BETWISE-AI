@@ -28,7 +28,8 @@ Last checked 23 December 2026.
 - 18 of 19 browser tests pass on the live address, including the 20-step journey, offline use and phone layouts. The other test expects cloud AI to be off, and it is on there.
 - One real cloud AI report came back in about 5 seconds from `@cf/zai-org/glm-4.7-flash`.
 - Unknown pages return 404. Admin and backup routes refuse visitors. Requests from other sites are refused.
-- Not checked live: founder dashboard, AI kill switch, sign-in and share links.
+- The founder dashboard opens with the owner's token, as reported by the owner.
+- Not checked live: AI kill switch, sign-in and share links.
 
 ## Features
 
@@ -68,7 +69,7 @@ Last checked 23 December 2026.
 | AI evaluation set | Partial | 22 rule checks pass. No model has been scored |
 | Sign-in: Google, Microsoft, GitHub | Setup | Flow tested with a stand-in provider |
 | Online backups, share links, reviews | Setup | Server tested. Needs sign-in turned on |
-| Founder dashboard, anonymous counts | Setup | Server tested. Needs `ADMIN_TOKEN` |
+| Founder dashboard, anonymous counts | Setup | Server tested. `ADMIN_TOKEN` is set on the live site |
 | GitHub and Linear issue creation | Partial | Built. **Not tried against the real services** |
 | Jira, Notion, Slack, Google, Microsoft and other sync | Pending | Shown as "Setup required", with a file route |
 | Live team workspaces and roles | Pending | Votes, comments and shared reports exist |
@@ -80,7 +81,7 @@ Safari, Firefox, real phones, screen readers, heavy traffic on the live service,
 
 ## Next steps
 
-1. Set `ADMIN_TOKEN` and complete the remaining live checks in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+1. Complete the remaining live checks in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 2. Run the model checks with real AI.
 3. Watch five people use it. See [docs/CUSTOMER_DISCOVERY.md](docs/CUSTOMER_DISCOVERY.md).
 
