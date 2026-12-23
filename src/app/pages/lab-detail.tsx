@@ -6,7 +6,7 @@ import { AiFallback, Rate, RunMeta, useAi } from '@/components/ai';
 import { Columns, Lines, RankBars, SERIES, STATUS } from '@/components/charts';
 import { Bullets, Comments, DeleteButton, ExportMenu } from '@/components/common';
 import { AutoText, Badge, Button, Confirm, Empty, Field, IconButton, Input, Menu, Modal, Notice, NumberInput, OriginTag, PageHead, PageSkeleton, Panel, Range, Segmented, Select, Tabs, Textarea, Tip } from '@/components/ui';
-import { CRITERIA, scoreOption, type DecisionAnalysis, type Risk } from '@/engine/decision';
+import { CRITERIA, type DecisionAnalysis, type Risk } from '@/engine/decision';
 import { OBJECTIVES, weightsFor } from '@/engine/parse';
 import { create, notify, remove, uid, update, useRows, useWorkspace, useWsId } from '@/db';
 import type { Decision, Evidence } from '@/db/types';
@@ -15,6 +15,7 @@ import { analyze, decisionContext, defaultExpected, duplicateDecision, evidenceI
 import { decisionReport } from '@/lib/report';
 import { ShareDialog } from '@/components/share';
 import { buildPrd } from '@/lib/prd';
+import { newOutcome } from '@/lib/outcomes';
 import { track } from '@/lib/track';
 import { useDraft } from '@/lib/useDraft';
 import { ago, cn, date, money, num, pct } from '@/lib/utils';
@@ -283,10 +284,8 @@ function Decide({ d, a, ev, patch, flush }: { d: Decision; a: DecisionAnalysis; 
     await flush();
     await saveVersion({ ...d, status }, status === 'approved' ? 'Approved' : 'Rejected');
     if (status === 'approved') {
-      const o = d.options.find((x) => x.id === chosen)!;
-      const f = scoreOption(o, d.weights, d.constraints, d.risk).fin;
       const { db } = await import('@/db');
-      if (!(await db.t('outcomes').where('decisionId').equals(d.id).count())) await create('outcomes', wsId, { decisionId: d.id, metrics: d.expected.filter((e) => e.metric).map((e) => ({ ...e, actual: null })), estCost: f.investment, actualCost: null, estWeeks: o.financials.engineerWeeks, actualWeeks: null, estValue: o.financials.monthlyValue, actualValue: null, customerFeedback: '', otherChanges: '', lessons: '' });
+      if (!(await db.t('outcomes').where('decisionId').equals(d.id).count())) await create('outcomes', wsId, newOutcome({ ...d, chosenOptionId: chosen }));
       await notify(wsId, 'Decision approved', `“${d.title}” is ready to execute.`, `/app/lab/${d.id}?tab=decide`);
       track('decision_approved');
     }
@@ -354,12 +353,12 @@ export async function makePrd(d: Decision, a: DecisionAnalysis, ev: Evidence[], 
   nav(`/app/prd/${id}`);
 }
 const target = (d: Decision, a: DecisionAnalysis) => d.options.find((o) => o.id === (d.chosenOptionId ?? a.winner?.id))!;
-async function toRoadmap(d: Decision, a: DecisionAnalysis) {
+export async function toRoadmap(d: Decision, a: DecisionAnalysis) {
   const o = target(d, a);
   const weeks = a.results.find((r) => r.id === o.id)!.fin.deliveryWeeks || 2;
   return create('roadmap', d.wsId, { title: o.name, type: 'initiative', lane: 'now', status: 'todo', start: Date.now(), end: Date.now() + Math.max(1, weeks) * 7 * 864e5, owner: '', effort: +(o.financials.engineerWeeks).toFixed(1), progress: 0, objective: OBJECTIVES[d.objective]?.label ?? '', keyResult: d.expected[0]?.metric ? `${d.expected[0].metric}: ${num(d.expected[0].baseline, 3)} to ${num(d.expected[0].target, 3)}` : '', dependsOn: [], risk: o.scores.deliveryRisk! > 6 ? 'high' : o.scores.deliveryRisk! > 3 ? 'medium' : 'low', priority: 1, decisionId: d.id, order: Date.now() });
 }
-async function toExperiment(d: Decision, a: DecisionAnalysis) {
+export async function toExperiment(d: Decision, a: DecisionAnalysis) {
   const o = target(d, a);
   const e = d.expected[0];
   const rate = e?.baseline && e.baseline > 0 && e.baseline < 1 ? e.baseline : 0.2;

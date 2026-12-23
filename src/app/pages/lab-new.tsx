@@ -7,6 +7,7 @@ import { clarifications, OBJECTIVES, parseDecision } from '@/engine/parse';
 import { create, useRows, useWorkspace, useWsId } from '@/db';
 import { baselineOption, draftFromText, makeOption } from '@/lib/decision';
 import { extractFile } from '@/lib/files';
+import { clearDraft, peekDraft } from '@/lib/handoff';
 import { track, trackOnce } from '@/lib/track';
 
 export default function NewDecision() {
@@ -16,7 +17,7 @@ export default function NewDecision() {
   const wsId = useWsId();
   const projects = useRows('projects');
   const opp = useRows('opportunities').find((o) => o.id === sp.get('opportunity'));
-  const [text, setText] = useState(sp.get('q') ?? '');
+  const [text, setText] = useState(() => sp.get('q') ?? peekDraft() ?? '');
   const [touched, setTouched] = useState<{ options?: string[]; engineers?: number; weeks?: number; budget?: number }>({});
   const [objective, setObjective] = useState('');
   const [f, setF] = useState({ customers: '', product: '', context: '', metricsText: '', constraintsText: '', priorities: '', projectId: '' });
@@ -46,7 +47,7 @@ export default function NewDecision() {
         const items = (await db.t('feedback').bulkGet(opp.feedbackIds.slice(0, 5))).filter((x) => x && x.sentiment !== 'positive');
         for (const i of items.slice(0, 3)) await create('evidence', wsId, { decisionId: id, opportunityId: opp.id, optionId: opts[0]!.id, text: i!.text, kind: 'quote', stance: 'supports', strength: 2, source: `${i!.source}, ${i!.segment}`, sourceId: i!.id });
       }
-      track('decision_created'); track('decision_analysis_completed'); trackOnce('first_session_activated');
+      clearDraft(); track('decision_created'); track('decision_analysis_completed'); trackOnce('first_session_activated');
       nav(`/app/lab/${id}`);
     } catch (e) { console.error(e); toast.error('The decision could not be saved. Check that this browser allows storage.'); } finally { setBusy(false); }
   };
