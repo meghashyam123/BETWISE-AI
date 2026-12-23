@@ -3,10 +3,13 @@
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { loadEnv } from 'vite';
 import { generateSW } from 'workbox-build';
 
 const out = 'dist';
-const site = (process.env.VITE_SITE_URL ?? '').replace(/\/$/, '');
+// Vite reads .env files only for its own builds, so this script has to load them too.
+const env = loadEnv('production', process.cwd(), 'VITE_');
+const site = (env.VITE_SITE_URL ?? '').replace(/\/$/, '');
 const tpl = await readFile(join(out, 'index.html'), 'utf8');
 const { render, ROUTES } = await import(pathToFileURL(join(process.cwd(), 'dist-ssr/entry-server.js')).href);
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
@@ -34,7 +37,7 @@ if (site) await writeFile(join(out, 'sitemap.xml'), `<?xml version="1.0" encodin
 else console.warn('VITE_SITE_URL is not set: canonical links and sitemap.xml were skipped.');
 await writeFile(join(out, 'robots.txt'), `User-agent: *\nAllow: /\nDisallow: /app\nDisallow: /api\nDisallow: /shared\n${site ? `Sitemap: ${site}/sitemap.xml\n` : ''}`);
 await rm('dist-ssr', { recursive: true, force: true });
-if (!process.env.VITE_NO_PWA) {
+if (!env.VITE_NO_PWA) {
   const sw = await generateSW({
     globDirectory: out, swDest: join(out, 'sw.js'), cleanupOutdatedCaches: true, sourcemap: false, inlineWorkboxRuntime: true,
     // The app and its styles work offline. Public pages are saved as they are visited.
