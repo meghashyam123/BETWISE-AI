@@ -1,0 +1,98 @@
+import { FlaskConical, Plus, Trash2 } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { Link, useNavigate, useParams } from 'react-router';
+import { toast } from 'sonner';
+import { DeleteButton, ExportMenu } from '@/components/common';
+import { AutoText, Badge, Button, DataTable, Empty, Field, IconButton, Notice, NumberInput, OriginTag, PageHead, PageSkeleton, Panel, Select, Stat, Tabs } from '@/components/ui';
+import { analyzeConversion, durationDays, sampleRatioMismatch, sampleSizePerArm, wilson } from '@/engine/stats';
+import { create, remove, useRows, useWorkspace, useWsId } from '@/db';
+import type { Experiment } from '@/db/types';
+import { extractFile } from '@/lib/files';
+import type { ReportDoc } from '@/lib/report';
+import { track } from '@/lib/track';
+import { useDraft } from '@/lib/useDraft';
+import { date, isoDay, fromDay, num, pct, plural } from '@/lib/utils';
+
+export const EXP_TYPES: Record<string, { name: string; quant: boolean; note: string }> = {
+  ab: { name: 'A/B test', quant: true, note: 'Random split between control and one change.' },
+  pricing: { name: 'Pricing experiment', quant: true, note: 'Randomize by account, not by visit, and honour the price you showed.' },
+  flag: { name: 'Feature flag rollout', quant: true, note: 'Release to a random share, compare with everyone else, then widen.' },
+  landing: { name: 'Landing page test', quant: true, note: 'Measures interest, not willingness to pay.' },
+  multi: { name: 'Multivariate test', quant: true, note: 'Several treatments against one control. The significance threshold is divided by the number of comparisons.' },
+  interview: { name: 'Customer interviews', quant: false, note: 'Finds reasons. It cannot measure how common they are.' },
+  usability: { name: 'Usability test', quant: false, note: 'Five to eight people find most of the severe problems.' },
+  mvp: { name: 'MVP validation', quant: false, note: 'Decide in advance what behaviour would count as proof.' },
+};
+const TONE = { draft: 'neutral', running: 'warn', completed: 'ok', stopped: 'bad' } as const;
+export default function Experiments() { const { id } = useParams(); return id ? <Detail key={id} id={id} /> : <List />; }
+function List() {
+  const rows = useRows('experiments');
+  const nav = useNavigate();
+  const wsId = useWsId();
+  const add = async () => { const id = await create('experiments', wsId, { title: 'New experiment', type: 'ab', hypothesis: '', audience: '', primaryMetric: '', secondaryMetrics: '', guardrails: '', baseline: 0.2, mde: 0.1, alpha: 0.05, power: 0.8, dailyUsers: 200, minPractical: 0.01, stopConditions: '', successCriteria: '', status: 'draft', arms: [{ name: 'Control', users: 0, conversions: 0 }, { name: 'Treatment', users: 0, conversions: 0 }], peeks: 0, findings: '', notes: '' }); track('experiment_created'); nav(`/app/experiments/${id}`); };
+  const res = (e: Experiment) => { const r = e.arms.length > 1 && EXP_TYPES[e.type]?.quant ? analyzeConversion(e.arms[0]!, e.arms[1]!, e.alpha, e.arms.length - 1) : null; return r; };
+  return <><PageHead title="Experiments" sub="Plan the test before you see results: sample size, duration, success and stop rules." actions={<Button variant="primary" onClick={() => void add()}><Plus />New experiment</Button>} />
+    {rows.length ? <DataTable<Experiment> rows={rows} caption="Experiments" onRow={(r) => nav(`/app/experiments/${r.id}`)} search={(r) => r.title} cols={[{ key: 'title', label: 'Experiment', sort: (r) => r.title, className: 'min-w-52', render: (r) => <Link className="font-medium hover:underline" to={`/app/experiments/${r.id}`}>{r.title}</Link> }, { key: 'type', label: 'Type', render: (r) => EXP_TYPES[r.type]?.name }, { key: 'status', label: 'Status', sort: (r) => r.status, render: (r) => <Badge tone={TONE[r.status]}>{r.status}</Badge> }, { key: 'lift', label: 'Relative change', align: 'right', render: (r) => { const x = res(r); return x && r.status === 'completed' ? pct(x.relativeLift) : '–'; } }, { key: 'sig', label: 'Result', render: (r) => { const x = res(r); return x && r.status === 'completed' ? (x.significant ? <Badge tone={x.absoluteLift > 0 ? 'ok' : 'bad'}>significant</Badge> : <Badge>inconclusive</Badge>) : '–'; } }, { key: 'x', label: '', render: (r) => <DeleteButton what="this experiment" onConfirm={() => void remove('experiments', r.id)} /> }]} /> : <Empty icon={FlaskConical} title="No experiments yet" body="Test the riskiest assumption behind a decision before building all of it." action={<Button variant="primary" onClick={() => void add()}>New experiment</Button>} />}</>;
+}
+function Detail({ id }: { id: string }) {
+  const { row: e, patch, state } = useDraft('experiments', id);
+  const ws = useWorkspace();
+  const nav = useNavigate();
+  const [tab, setTab] = useState('plan');
+  const T = EXP_TYPES[e?.type ?? 'ab']!;
+  const comps = Math.max(1, (e?.arms.length ?? 2) - 1);
+  const n = e ? sampleSizePerArm({ baseline: e.baseline, mdeRelative: e.mde, alpha: e.alpha, power: e.power, comparisons: comps }) : null;
+  const results = useMemo(() => (e ? e.arms.slice(1).map((a) => ({ a, r: analyzeConversion(e.arms[0]!, a, e.alpha, comps) })) : []), [e, comps]);
+  if (e === undefined) return <PageSkeleton />;
+  if (!e) return <Empty icon={FlaskConical} title="Experiment not found" body="It may have been deleted." action={<Button onClick={() => nav('/app/experiments')}>All experiments</Button>} />;
+  const days = n ? durationDays(n, e.arms.length, e.dailyUsers) : null;
+  const txt = (k: 'hypothesis' | 'audience' | 'primaryMetric' | 'secondaryMetrics' | 'guardrails' | 'stopConditions' | 'successCriteria' | 'findings' | 'notes', label: string, ph: string, multi = true) => <Field label={label}><AutoText multiline={multi} rows={2} value={e[k]} placeholder={ph} onSave={(v) => patch({ [k]: v })} /></Field>;
+  const srm = e.arms.every((a) => a.users > 0) ? sampleRatioMismatch(e.arms.map((a) => a.users), e.arms.map(() => 1)) : null;
+  const under = n !== null && e.arms.some((a) => a.users > 0 && a.users < n);
+  const warnings: [string, string][] = [];
+  if (srm?.mismatch) warnings.push(['The split is off', `Group sizes differ more than chance allows (p = ${srm.pValue.toExponential(1)}). Something in assignment or logging is broken, so do not trust this result.`]);
+  if (under) warnings.push(['Not enough people yet', `Each group needs ${num(n, 0)}. A “no difference” result here means “cannot tell”.`]);
+  if (e.peeks > 1 && e.status !== 'completed') warnings.push(['Checked early more than once', `You recorded ${e.peeks} early looks. Each one raises the chance of a false positive above ${pct(e.alpha, 0)}.`]);
+  if (results.some((x) => x.r && !x.r.approximationValid)) warnings.push(['Counts are too small', 'Fewer than 10 conversions or non-conversions in a group makes these formulas unreliable.']);
+  if (e.startedAt && e.endedAt && e.endedAt - e.startedAt < 7 * 864e5) warnings.push(['Shorter than a week', 'Weekday and weekend behaviour differ. Run whole weeks.']);
+  const imp = async (f?: File) => {
+    if (!f) return;
+    try {
+      const x = await extractFile(f);
+      if (x.kind !== 'table') throw new Error('Use a CSV or Excel file with columns for group, users and conversions.');
+      const c = (re: RegExp) => x.columns!.find((k) => re.test(k));
+      const g = c(/group|variant|arm|variation/i), u = c(/users|visitors|sample|exposed|n$/i), v = c(/conver|success|orders/i);
+      if (!g || !v) throw new Error('Columns for group and conversions were not found.');
+      const m = new Map<string, { users: number; conversions: number }>();
+      x.rows!.forEach((r) => { const k = r[g]!.trim(); if (!k) return; const q = m.get(k) ?? { users: 0, conversions: 0 }; q.users += u ? Number(r[u]) || 0 : 1; q.conversions += u ? Number(r[v]) || 0 : /^(1|true|yes)$/i.test(r[v]!.trim()) ? 1 : 0; m.set(k, q); });
+      const arms = [...m].map(([name, q]) => ({ name, ...q })).sort((a, b) => Number(/control|^a$/i.test(b.name)) - Number(/control|^a$/i.test(a.name))).slice(0, 6);
+      if (arms.length < 2) throw new Error('At least two groups are needed.');
+      patch({ arms }); toast.success(`${plural(arms.length, 'group')} imported. The first is treated as control.`);
+    } catch (er) { toast.error(er instanceof Error ? er.message : 'That file could not be read.'); }
+  };
+  const verdict = (r: NonNullable<(typeof results)[number]['r']>) => {
+    const big = Math.abs(r.absoluteLift) >= e.minPractical;
+    if (!r.significant) return { t: 'Inconclusive', d: `The data fits anything from ${pct(r.ci[0], 2)} to ${pct(r.ci[1], 2)}. That range includes no change.`, tone: 'neutral' as const };
+    if (r.absoluteLift < 0) return { t: 'The change made it worse', d: 'The drop is larger than chance explains.', tone: 'bad' as const };
+    return big ? { t: 'A real and useful improvement', d: `The gain clears your threshold of ${pct(e.minPractical, 2)} points.`, tone: 'ok' as const } : { t: 'Real, but small', d: `Statistically significant, yet below the ${pct(e.minPractical, 2)} points you said were worth having.`, tone: 'warn' as const };
+  };
+  const doc = (): ReportDoc => ({ title: `Experiment: ${e.title}`, subtitle: `${T.name}, ${e.status}, ${date(Date.now())}`, synthetic: ws?.kind === 'demo', blocks: [{ t: 'h', l: 1, x: 'Plan' }, { t: 'table', head: ['Item', 'Value'], rows: [['Hypothesis', e.hypothesis], ['Audience', e.audience], ['Primary metric', e.primaryMetric], ['Secondary metrics', e.secondaryMetrics], ['Guardrails', e.guardrails], ...(T.quant ? [['Baseline', pct(e.baseline, 2)], ['Smallest effect to detect', `${pct(e.mde, 0)} relative`], ['Significance and power', `${e.alpha} / ${e.power}`], ['People per group', num(n, 0)], ['Estimated days', num(days, 0)]] : []), ['Success', e.successCriteria], ['Stop if', e.stopConditions]] }, ...(results.some((x) => x.r) ? [{ t: 'h' as const, l: 1 as const, x: 'Results' }, { t: 'table' as const, head: ['Group', 'Users', 'Rate', 'Absolute change', 'Relative change', '95% interval', 'p'], rows: e.arms.map((a, i) => { const r = i ? results[i - 1]!.r : null; return [a.name, num(a.users, 0), pct(a.users ? a.conversions / a.users : null, 2), r ? pct(r.absoluteLift, 2) : '–', r ? pct(r.relativeLift) : '–', r ? `${pct(r.ci[0], 2)} to ${pct(r.ci[1], 2)}` : '–', r ? r.pValue.toFixed(4) : '–']; }) }, { t: 'ul' as const, x: [...results.filter((x) => x.r).map((x) => `${x.a.name}: ${verdict(x.r!).t}. ${verdict(x.r!).d}`), ...warnings.map((w) => `${w[0]}. ${w[1]}`)] }] : []), { t: 'h', l: 1, x: 'Retrospective' }, { t: 'p', x: e.findings || 'Not written yet.' }] });
+  return (
+    <>
+      <PageHead title={<input aria-label="Experiment name" value={e.title} onChange={(x) => patch({ title: x.target.value })} className="-ml-1.5 w-full max-w-2xl rounded-md border border-transparent bg-transparent px-1.5 hover:border-line" />} sub={<span className="flex flex-wrap items-center gap-2"><Badge tone={TONE[e.status]}>{e.status}</Badge>{T.note}{e.decisionId && <Link className="text-accent-ink underline" to={`/app/lab/${e.decisionId}`}>Linked decision</Link>}<span aria-live="polite">{state === 'saving' ? 'Saving' : 'Saved'}</span></span>}
+        actions={<><Select aria-label="Status" className="w-36" value={e.status} onChange={(x) => { const s = x.target.value as Experiment['status']; patch({ status: s, startedAt: s === 'running' ? (e.startedAt ?? Date.now()) : e.startedAt, endedAt: s === 'completed' || s === 'stopped' ? (e.endedAt ?? Date.now()) : e.endedAt }); }}><option value="draft">Draft</option><option value="running">Running</option><option value="completed">Completed</option><option value="stopped">Stopped</option></Select><ExportMenu doc={doc} raw={() => e} /></>} />
+      <Tabs value={tab} onChange={setTab} tabs={[{ id: 'plan', label: 'Plan' }, ...(T.quant ? [{ id: 'size', label: 'Sample size' }, { id: 'results', label: 'Results' }] : []), { id: 'retro', label: 'Retrospective' }]}>
+        {tab === 'plan' && <Panel title="Plan" sub="Write the success and stop rules before the test starts."><div className="grid gap-4 md:grid-cols-2"><Field label="Type"><Select value={e.type} onChange={(x) => patch({ type: x.target.value })}>{Object.entries(EXP_TYPES).map(([k, v]) => <option key={k} value={k}>{v.name}</option>)}</Select></Field>{txt('audience', 'Audience', 'New signups on desktop', false)}<div className="md:col-span-2">{txt('hypothesis', 'Hypothesis', 'If we…, then… because…')}</div>{txt('primaryMetric', 'Primary metric', 'One metric decides', false)}{txt('secondaryMetrics', 'Secondary metrics', 'Helps explain the result', false)}{txt('guardrails', 'Guardrail metrics', 'Must not get worse', false)}{txt('successCriteria', 'Success means', 'Significant and at least 2 points better', false)}{txt('stopConditions', 'Stop early if', 'Errors double', false)}{txt('notes', T.quant ? 'Notes' : 'Script and tasks', T.quant ? '' : 'Questions to ask, tasks to observe')}<Field label="Start"><input type="date" className="h-9 w-full rounded-lg border border-line-strong/60 bg-surface px-3 text-sm" value={e.startedAt ? isoDay(e.startedAt) : ''} onChange={(x) => patch({ startedAt: x.target.value ? fromDay(x.target.value) : undefined })} /></Field><Field label="End"><input type="date" className="h-9 w-full rounded-lg border border-line-strong/60 bg-surface px-3 text-sm" value={e.endedAt ? isoDay(e.endedAt) : ''} onChange={(x) => patch({ endedAt: x.target.value ? fromDay(x.target.value) : undefined })} /></Field></div>
+          {T.quant && <div className="mt-6"><p className="mb-2 text-sm font-semibold">Groups</p><ul className="space-y-2">{e.arms.map((a, i) => <li key={i} className="flex gap-2"><AutoText aria-label={`Group ${i + 1} name`} value={a.name} onSave={(v) => patch((x) => ({ arms: x.arms.map((q, j) => (j === i ? { ...q, name: v } : q)) }))} className="max-w-xs" />{i > 1 && <IconButton label="Remove group" onClick={() => patch((x) => ({ arms: x.arms.filter((_, j) => j !== i) }))}><Trash2 /></IconButton>}</li>)}</ul><Button size="sm" className="mt-2" disabled={e.arms.length >= 6} onClick={() => patch((x) => ({ type: 'multi', arms: [...x.arms, { name: `Treatment ${x.arms.length}`, users: 0, conversions: 0 }] }))}><Plus />Add treatment</Button></div>}</Panel>}
+        {tab === 'size' && <div className="grid items-start gap-5 md:grid-cols-[1fr_1.3fr]"><Panel title="Inputs"><div className="space-y-4"><Field label="Current conversion rate"><NumberInput pct label="Baseline" min={0.0001} max={0.9999} value={e.baseline} onChange={(v) => patch({ baseline: v })} /></Field><Field label="Smallest change to detect (relative)" hint={`${pct(e.baseline, 2)} would become ${pct(e.baseline * (1 + e.mde), 2)}`}><NumberInput pct label="Minimum detectable effect" min={0.001} max={5} value={e.mde} onChange={(v) => patch({ mde: v })} /></Field><Field label="Significance level"><Select value={e.alpha} onChange={(x) => patch({ alpha: Number(x.target.value) })}><option value={0.01}>1%</option><option value={0.05}>5%</option><option value={0.1}>10%</option></Select></Field><Field label="Power"><Select value={e.power} onChange={(x) => patch({ power: Number(x.target.value) })}><option value={0.8}>80%</option><option value={0.9}>90%</option><option value={0.95}>95%</option></Select></Field><Field label="Eligible people per day"><NumberInput label="Daily users" min={1} value={e.dailyUsers} onChange={(v) => patch({ dailyUsers: v })} /></Field><Field label="Smallest change worth having (points)" hint="Used to judge practical significance."><NumberInput pct label="Practical threshold" min={0} max={1} value={e.minPractical} onChange={(v) => patch({ minPractical: v })} /></Field></div></Panel>
+          <Panel title="What you need" actions={<OriginTag kind="calculated" />}>{n ? <><div className="grid grid-cols-2 gap-4"><Stat label="People per group" value={num(n, 0)} /><Stat label="In total" value={num(n * e.arms.length, 0)} sub={`${e.arms.length} groups`} /><Stat label="Duration" value={days ? plural(days, 'day') : '–'} sub={days ? `plan ${plural(Math.max(1, Math.ceil(days / 7)), 'full week')}` : ''} />{comps > 1 && <Stat label="Threshold used" value={pct(e.alpha / comps, 2)} sub={`${pct(e.alpha, 0)} ÷ ${comps} comparisons`} />}</div>{days !== null && days > 60 && <div className="mt-4"><Notice tone="warn" title="This will take too long">Consider a larger change, a metric earlier in the funnel, or interviews instead.</Notice></div>}<p className="mt-4 text-[13px] text-ink-2">Two-sided test of two proportions with a pooled variance under no effect. Halving the effect you want to detect needs about four times the people.</p></> : <Notice tone="warn">The target rate must stay between 0% and 100%.</Notice>}</Panel></div>}
+        {tab === 'results' && <div className="space-y-5">{warnings.map(([t, d]) => <Notice key={t} tone="warn" title={t}>{d}</Notice>)}
+          <Panel title="Data" actions={<label className="inline-flex h-8 cursor-pointer items-center rounded-lg border border-line px-2.5 text-[13px] font-medium focus-within:outline-2 focus-within:outline-accent hover:bg-muted">Import CSV or Excel<input type="file" className="sr-only" accept=".csv,.xlsx" onChange={(x) => { void imp(x.target.files?.[0]); x.target.value = ''; }} /></label>}><div className="space-y-2">{e.arms.map((a, i) => <div key={i} className="grid grid-cols-3 items-end gap-3"><p className="pb-2 text-sm font-medium">{a.name}</p><Field label="People"><NumberInput label={`${a.name} people`} min={0} value={a.users} onChange={(v) => patch((x) => ({ arms: x.arms.map((q, j) => (j === i ? { ...q, users: Math.round(v) } : q)) }))} /></Field><Field label="Conversions" error={a.conversions > a.users ? 'More than people' : undefined}><NumberInput label={`${a.name} conversions`} min={0} value={a.conversions} onChange={(v) => patch((x) => ({ arms: x.arms.map((q, j) => (j === i ? { ...q, conversions: Math.round(v) } : q)) }))} /></Field></div>)}</div>{e.status === 'running' && <Button size="sm" className="mt-3" onClick={() => patch({ peeks: e.peeks + 1 })}>I am checking early ({e.peeks})</Button>}</Panel>
+          {results.map(({ a, r }) => { if (!r) return <p key={a.name} className="text-sm text-ink-2">Enter valid counts for {a.name} to see its result.</p>; const v = verdict(r); return <Panel key={a.name} title={`${a.name} against ${e.arms[0]!.name}`} actions={<OriginTag kind="calculated" />}><div className="mb-4 flex flex-wrap items-center gap-2"><Badge tone={v.tone}>{v.t}</Badge><span className="text-sm">{v.d}</span></div><div className="grid grid-cols-2 gap-4 sm:grid-cols-4"><Stat label={e.arms[0]!.name} value={pct(r.controlRate, 2)} sub={ci(e.arms[0]!)} /><Stat label={a.name} value={pct(r.treatmentRate, 2)} sub={ci(a)} /><Stat label="Absolute change" value={`${r.absoluteLift >= 0 ? '+' : ''}${pct(r.absoluteLift, 2)}`} sub={`${pct(r.ci[0], 2)} to ${pct(r.ci[1], 2)}`} hint={`${pct(1 - r.alphaUsed, 1)} confidence interval for the difference.`} /><Stat label="Relative change" value={pct(r.relativeLift)} sub={`p = ${r.pValue < 0.0001 ? '< 0.0001' : r.pValue.toFixed(4)}`} /></div></Panel>; })}
+        </div>}
+        {tab === 'retro' && <Panel title="Retrospective" sub="What you expected, what happened, and what you would do differently.">{txt('findings', 'What did we learn?', 'Include results that did not support the hypothesis.')}<Button className="mt-3" onClick={() => patch({ status: 'completed', endedAt: e.endedAt ?? Date.now() })} disabled={e.status === 'completed'}>Mark as completed</Button></Panel>}
+      </Tabs>
+    </>
+  );
+}
+const ci = (a: { users: number; conversions: number }) => { const w = wilson(a.conversions, a.users); return w ? `95%: ${pct(w[0])} to ${pct(w[1])}` : ''; };
