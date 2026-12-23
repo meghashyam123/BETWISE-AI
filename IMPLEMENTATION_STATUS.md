@@ -28,7 +28,7 @@ Last checked 23 December 2026.
 - 18 of 19 browser tests pass on the live address, including the 20-step journey, offline use and phone layouts. The other test expects cloud AI to be off, and it is on there.
 - One real cloud AI report came back in about 5 seconds from `@cf/zai-org/glm-4.7-flash`.
 - Unknown pages return 404. Admin and backup routes refuse visitors. Requests from other sites are refused.
-- `ADMIN_TOKEN` is set. The owner has not confirmed yet that the founder dashboard accepts it.
+- The founder dashboard opens with the owner's token and shows real totals, confirmed by the owner's screenshot.
 - Not checked live: AI kill switch, sign-in and share links.
 
 ## Features
