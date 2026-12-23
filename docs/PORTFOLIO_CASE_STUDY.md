@@ -1,6 +1,6 @@
 # Case study: Betwise AI
 
-Personal product project. Built, not yet launched. There are no users or results to report, and the last section says how that will change.
+Personal product project. [Live](https://betwise-ai.meghlabs.workers.dev) since 23 December 2026, not yet announced. There are no users or results to report, and the last section says how that will change.
 
 ## The question
 
@@ -39,7 +39,9 @@ Free cloud AI allows roughly 170 short analyses a day for the whole site, by est
 | WCAG 2.2 A and AA, automated | No violations on 47 pages, light and dark |
 | Lighthouse, home page, phone | Performance 92, accessibility 100, best practices 100, SEO 100 |
 
-Local results are faster than a real network. Measure again once live.
+Local results are faster than a real network. Lighthouse has not been run on the live address yet.
+
+On the live site, the built-in AI checks passed 46 of 50 in one run of ten cases. That is enough to find faults, not to claim a quality level.
 
 ## Next
 

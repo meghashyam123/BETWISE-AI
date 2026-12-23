@@ -2,10 +2,10 @@
 
 Ordered by what it teaches or protects, not by size.
 
-## Now: get it live and learn
+## Now: learn from the live site
 
-1. Deploy, and work through the live checks in [DEPLOYMENT.md](DEPLOYMENT.md#6-check-the-live-site).
-2. Run the model checks with real cloud AI, and fix what fails.
+1. Finish the live checks in [DEPLOYMENT.md](DEPLOYMENT.md#6-check-the-live-site).
+2. Lower the AI's false certainty when evidence conflicts. The first model run passed 46 of 50 checks.
 3. Five people use it on a real decision while you watch.
 4. Test with a screen reader, Safari, Firefox and a real phone.
 5. Try local AI on a computer with a graphics device.

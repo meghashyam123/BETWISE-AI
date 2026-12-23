@@ -4,7 +4,13 @@
 
 Betwise helps a product manager compare alternatives, test the reasoning, plan the work and check later whether the forecast was right. It runs in the browser. No account, no card, and no AI is needed for the core work.
 
-> Not deployed yet. [Deploying it](docs/DEPLOYMENT.md) needs a free Cloudflare account. What is tested and what is not is in [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md).
+**Live at [betwise-ai.meghlabs.workers.dev](https://betwise-ai.meghlabs.workers.dev)**
+
+[Try a sample company](https://betwise-ai.meghlabs.workers.dev/app/start) · [20 free tools](https://betwise-ai.meghlabs.workers.dev/tools) · [What is tested and what is not](IMPLEMENTATION_STATUS.md)
+
+[![A decision report for a fictional sample company](docs/screenshot.jpg)](https://betwise-ai.meghlabs.workers.dev)
+
+The live site runs on Cloudflare's free plan. Cloud AI and optional GitHub sign-in are on. Sign-in adds online backups and share links.
 
 ## What it does
 
@@ -38,6 +44,10 @@ npx wrangler dev -c wrangler.local.jsonc
 ```
 
 Cloud AI is off in local runs, because the AI binding always calls the real service.
+
+## Deploy it
+
+[docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) covers your own copy on a free Cloudflare account, and how to update the live site. Pushing to GitHub does not deploy by itself.
 
 ## Check it
 

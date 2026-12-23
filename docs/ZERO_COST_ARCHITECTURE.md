@@ -33,7 +33,7 @@ Budget: exactly $0. Limits below were read from the providers' own pages on 22 a
 
 ## What 8,000 neurons buys
 
-Estimated from the published price of `@cf/zai-org/glm-4.7-flash` (5,500 neurons per million input tokens and 36,400 per million output). Not measured.
+Estimated from the published price of `@cf/zai-org/glm-4.7-flash` (5,500 neurons per million input tokens and 36,400 per million output). The first real decision report on the live site used 20, so the table is on the cautious side for that request.
 
 | Request | Typical tokens in and out | Neurons | A day |
 | --- | --- | --- | --- |

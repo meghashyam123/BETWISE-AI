@@ -2,11 +2,13 @@
 
 ## Before anyone sees it
 
-- [ ] Deployed, and every live check in [DEPLOYMENT.md](DEPLOYMENT.md#6-check-the-live-site) passes
+- [x] Deployed
+- [ ] Every live check in [DEPLOYMENT.md](DEPLOYMENT.md#6-check-the-live-site) passes
 - [ ] [Security checklist](SECURITY.md#checklist-before-launch) done
-- [ ] `VITE_SITE_URL`, `VITE_CONTACT_EMAIL` and `VITE_REPO_URL` set
+- [x] `VITE_SITE_URL` set
+- [ ] `VITE_CONTACT_EMAIL` and `VITE_REPO_URL` set
 - [ ] Privacy policy and terms reviewed, then the draft notice removed in `src/site/pages.tsx`
-- [ ] Model checks run with real AI, and failures read
+- [x] Model checks run with real AI, and failures read
 - [ ] Tried in Safari, Firefox and on a real iPhone and Android phone
 - [ ] Main path tried with a screen reader and with the keyboard only
 - [ ] Lighthouse run on the live address

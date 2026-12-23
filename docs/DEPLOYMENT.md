@@ -1,6 +1,14 @@
 # Deployment
 
-Takes about 15 minutes. You need Node 22 and a free Cloudflare account. **If any step asks for a card or a paid plan, stop.** Nothing here needs one.
+The original site is live at [betwise-ai.meghlabs.workers.dev](https://betwise-ai.meghlabs.workers.dev), with cloud AI, the founder dashboard and GitHub sign-in set up.
+
+**Updating the live site.** Pushing to GitHub does not deploy. In the project folder on the computer that is signed in to Cloudflare, download the latest code, keep your own `wrangler.jsonc`, then run:
+
+```bash
+VITE_SITE_URL=https://betwise-ai.meghlabs.workers.dev npm run deploy
+```
+
+The rest of this page sets up a new copy. It takes about 15 minutes. You need Node 22 and a free Cloudflare account. **If any step asks for a card or a paid plan, stop.** Nothing here needs one.
 
 ## 1. Account
 
